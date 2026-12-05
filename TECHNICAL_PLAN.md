@@ -1,171 +1,174 @@
 # Technical Plan — Tier List Dessins Animés (1980–2000, FR/RU) en mode Party
 
 **Statut** : `APPROVED_BY_USER`
-**Rôle** : Technical Planning  
-**Date** : 2026-12-05 (révision 3 — rebase sur l'état réel du dépôt)
-**Référence cadrage** : [BUSINESS_REQUIREMENTS.md](BUSINESS_REQUIREMENTS.md) (`VALIDATED_BY_USER`, 2026-12-05 : 25 titres approuvés, `BR-04` confirmé `S=5..D=1` arrondi au plus proche)
-**Commit de référence** : `c377fee051b44a67edcb203122f6a1b7719554ba` (implémentation `TECH-001..TECH-007`)
+**Rôle** : Technical Planning
+**Date** : 2026-12-05 (révision 4 — delta lecteur YouTube `FR-10`)
+**Référence cadrage** : [BUSINESS_REQUIREMENTS.md](BUSINESS_REQUIREMENTS.md) (`VALIDATED_BY_USER`, 2026-12-05, mise à jour incluant `FR-10` lecteur YouTube, `BR-08`, `NFR-05` — validation explicite de l'utilisateur)
+**Commit de référence** : `94b337f795a6512fec314465e32b7eac4189e505` (implémentation `TECH-001..TECH-012`)
 
-> ⚠️ **Plan révisé nécessitant une approbation explicite de l'utilisateur avant tout développement supplémentaire.**
-> Cette révision est **incrémentale** : les tâches originales `TECH-001..TECH-007` sont **réalisées et validées dans le dépôt** (commit `c377fee`) ; le plan ne prévoit **aucune réinitialisation** et ne replanifie que le delta du périmètre validé :
-> (1) table en temps réel des choix individuels (`FR-08`), (2) images réelles uniquement sous licence vérifiable autorisant la redistribution, avec traçabilité source/licence (`FR-09`, `BR-07`).
-> Aucune image réelle n'a été téléchargée ni vérifiée à ce stade ; le plan n'en revendique aucune.
-
----
-
-## 1. État initial constaté (Preuves — commit `c377fee`)
-- **Dépôt** : application Symfony **implémentée** (contrairement à la révision 2 qui décrivait un squelette absent — constat corrigé).
-  - `composer.json` : `symfony/framework-bundle` **`7.4.*`** (version installée **7.4.25**), `doctrine/orm ^3.8`, `doctrine/doctrine-migrations-bundle ^3.7`, `symfony/asset-mapper`, `symfony/translation`, `symfony/security-csrf`, `symfony/validator`, `monolog`, `php >= 8.2`.
-  - Entités présentes : `src/Entity/Cartoon.php`, `PartySession.php`, `Participant.php`, `Vote.php` + 4 repositories.
-  - Contrôleurs présents : `HomeController`, `PartyHostController`, `PartyPlayController`, `PartyApiController`.
-  - Services présents : `TierCalculator`, `PartyCodeGenerator`, `CartoonCatalogSeeder`, `SeedCartoonsCommand`, `LocaleSubscriber`.
-  - **Migration appliquée** : `migrations/Version20261204221227.php` — crée le schéma initial (4 tables, contrainte d'unicité vote) **sans** colonnes de provenance.
-  - **`Cartoon` actuel** : `slug`, `titleFr`, `titleRu`, `releaseYear`, `imagePath`, `genericUrl`, `sortOrder` — **pas de `imageSourceUrl` ni `imageLicense`**.
-  - **API `/api/party/{code}/state`** (src/Controller/PartyApiController.php:24) : expose `participants` (pseudonymes uniquement, **sans tiers individuels**), `voteCount`, `hasVoted`/`myVote` du demandeur, `roundResult`, `board`. **Le tableau par participant et par tier (`FR-08`) n'existe pas encore** ; l'endpoint n'exige pas encore de token de session.
-  - **Vote immuable (`BR-05`) déjà implémenté** : `POST /api/party/{code}/vote` rejette un second vote du même participant/cartoon par `409 Conflict` (PartyApiController.php:165-167) ; unicité DB en dernier recours.
-  - Assets : 25 vignettes **placeholder SVG** dans `public/images/cartoons/`, `assets/js`, `assets/styles`, templates `party/host|play|results.html.twig` (**pas de fragment `votes_table`**), traductions FR/RU.
-  - Tests présents : `tests/Unit/TierCalculatorTest.php`, `tests/Unit/PartyCodeGeneratorTest.php`, `tests/Functional/PartyFlowTest.php`. **Absents** : tests d'autorisation/exposition de la table des votes, test du builder de table.
-- **Environnement local** : PHP 8.3.28 (Laragon), Composer 2.8.4.
-- **Contraintes Hostinger confirmées** (cf. [deployment/hostinger-shared-hosting.md](deployment/hostinger-shared-hosting.md)) : PHP **8.3.37**, MariaDB **11.8.9**, document root `public_html/` ; application placée hors document root (`../mandarin_app/`), seul le contenu de `public/` déposé dans `public_html/`.
-- **Imagère (constat explicite)** : **aucune source d'image ni licence vérifiée** pour les 25 œuvres ; seuls les placeholders SVG existent et doivent être conservés par défaut.
+> **Plan révision 4 approuvé explicitement par l'utilisateur le 2026-12-05.**
+> Révision **incrémentale** sur l'application réellement implémentée : **aucune réinitialisation**, aucune replanification du périmètre déjà livré.
+> Résolution des statuts d'approbation antérieurs :
+> - Révision 3 (`APPROVED_BY_USER`, 2026-12-05) couvrait uniquement le delta `TECH-008`→`TECH-012` sur le commit `c377fee` ; **cette approbation est consommée** : `TECH-008..012` sont implémentés et commités (`94b337f`). Elle **ne couvre pas** la fonctionnalité lecteur YouTube.
+> - `BUSINESS_REQUIREMENTS.md` a depuis été mis à jour (`FR-10`, `BR-08`, `NFR-05`) et **explicitement validé** par l'utilisateur (2026-12-05) : le précondition du rôle Technical Planning est rempli.
+> - La présente révision 4 planifie **uniquement le delta lecteur YouTube** ; son approbation autorise le développement de `TECH-013`→`TECH-018`.
 
 ---
 
-## 2. Approche technique justifiée (delta)
-- **Stack conservée** (approuvée et déjà en production de code) : Symfony 7.4, Twig + AssetMapper, Doctrine ORM/Migrations, Translation FR/RU, polling HTTP JSON (~2 s) vers `/api/party/{code}/state` — pas de WebSocket/Mercure, compatible mutualisé Hostinger.
-- **`FR-08` — table des votes en direct** : extension **incrémentale** de l'endpoint `state` existant : ajout d'une structure `votesTable` (par participant du tour courant : `tier` ou `not_voted`) construite par un service dédié `VotesTableViewBuilder`. Le mécanisme de polling existant (`party.js`) restitue la table à chaque cycle (~2 s) ; l'émetteur voit déjà son vote instantanément (`hasVoted`/`myVote`). Aucune nouvelle dépendance.
-- **Autorisation de l'endpoint `state` (nouvelle exigence)** : l'endpoint est aujourd'hui public ; il devra exiger un **token de session valide** (participant rattaché à la session ou hôte) avant de diffuser `votesTable` — sans casser les écrans existants (hôte et joueurs possèdent déjà leur token en session Symfony).
-- **`FR-09` / `BR-07` — images** : règle inchangée — **placeholder SVG existant par défaut pour les 25 œuvres** ; image réelle uniquement si licence **vérifiée autorisant explicitement la redistribution**, avec source/licence tracés. Aucun téléchargement pendant la planification ; vérification œuvre par œuvre = tâche de développement dédiée (`TECH-011`).
-- **Migration incrémentale** : ajout des colonnes de provenance par une **nouvelle migration réversible** ; la migration appliquée `Version20261204221227` n'est **jamais modifiée ni réécrite**.
+## 1. État initial constaté (Preuves — commit `94b337f`)
+- **Stack** : `composer.json` — `symfony/framework-bundle` **`7.4.*`** (7.4.25 installée), `doctrine/orm ^3.8`, `doctrine/doctrine-migrations-bundle ^3.7`, AssetMapper, Translation FR/RU, security-csrf, validator, monolog, `php >= 8.2`. PHP local 8.3.28 (Laragon).
+- **Livré** : `TECH-001..TECH-007` (commit `c377fee`) + `TECH-008..TECH-012` (commit `94b337f`, message de commit factuel : live votes table, state authorization, image provenance).
+- **Migration appliquées** : `Version20261204221227` (schéma initial, 4 tables) puis `Version20261205134000` (colonnes `image_source_url`/`image_license` nullables). **Aucune migration ne sera réécrite.**
+- **`Cartoon` actuel** (src/Entity/Cartoon.php) : `slug`, `titleFr`, `titleRu`, `releaseYear`, `imagePath`, `genericUrl`, `sortOrder`, `imageSourceUrl` (500, nullable), `imageLicense` (255, nullable). **Aucune colonne vidéo YouTube.**
+- **API `GET /api/party/{code}/state`** (src/Controller/PartyApiController.php:25) : autorisée par token de session (404 session inconnue, 403 token absent/étranger), `Cache-Control: no-store`, expose `currentCartoon` (id, slug, titres, année, `imagePath`, `genericUrl`, `imageUrl`, `imageLicense`), `votesTable` (`{nickname, tier|not_voted}`), `board`. **Aucune donnée vidéo exposée à ce stade.**
+- **Vote immuable `BR-05`** : préservé (409 sur second vote, PartyApiController.php:183-185).
+- **Imagère (`FR-09`/`BR-07`)** : manifest `docs/IMAGE_PROVENANCE.md` à `PLACEHOLDER` pour les **25/25** œuvres (aucune preuve de licence redistribuable trouvée ; limitation de vérification en ligne consignée). Règle image **inchangée** dans cette révision.
+- **CSP** : **aucune** `Content-Security-Policy` n'est configurée aujourd'hui (config/packages/*.yaml, aucun en-tête).
+- **Environnement BDD** : local = **SQLite** (syntaxe visible dans le `down()` de `Version20261205134000`) ; production Hostinger = **MariaDB 11.8.9**, PHP 8.3.37, document root `public_html/`, application hors document root ([deployment/hostinger-shared-hosting.md](deployment/hostinger-shared-hosting.md)).
+- **Tests présents** : `Unit/TierCalculatorTest`, `Unit/PartyCodeGeneratorTest`, `Unit/VotesTableViewBuilderTest`, `Functional/PartyFlowTest`, `Functional/VotesTableAccessTest`. Aucune infrastructure de test JS.
+- **Rapports QA/Sécurité non commités présents à la racine** : `QA_REPORT_94b337f.md`, `SECURITY_REPORT_94b337f.md` (fichiers de travail, non intégrés au ZIP).
+
+---
+
+## 2. Approche technique justifiée (delta `FR-10`)
+- **Stack conservée** : Symfony 7.4, Twig + AssetMapper, Doctrine Migrations, polling JSON existant (~2 s), FR/RU. **Aucune nouvelle dépendance Composer** : le lecteur YouTube est un **iframe officiel** servi par YouTube, conforme à la doc d'intégration YouTube ; pas de SDK requis.
+- **`youtube-nocookie.com` — faisabilité** : le mode « confidentialité améliorée » est un mode officiel d'intégration YouTube (même iframe `embed`, domaine remplacé). **Faisable et conforme aux conditions d'utilisation** si le lecteur est utilisé sans modification (pas de paramétrage hors doc, pas de contournement). Il sera **appliqué par défaut** ; si une vidéo impose `youtube.com` ou refuse l'intégration, statut `embed_blocked` → fallback (cf. ci-dessous).
+- **Modèle de données** : l'application ne stocke que l'**identifiant de vidéo** (11 caractères) + l'**état de source**. L'URL de lecteur est **dérivée** côté serveur (`https://www.youtube-nocookie.com/embed/{id}?rel=0`), **jamais stockée** — garantit l'absence de token/donnée utilisateur dans l'URL et une sanitisation unique. **Aucun fichier vidéo ni miniature YouTube téléchargé ou stocké** (`BR-08`, `FR-10`).
+- **États de source vidéo** (`youtubeVideoStatus`) : `identified` (vidéo pertinente + intégration vérifiée), `not_identified` (aucune vidéo identifiée), `embed_blocked` (vidéo existe mais intégration indisponible/bloquée). `NULL` = non encore évalué ⇒ comportement identique à `not_identified` (fallback).
+- **Lecture manuelle stricte (no autoplay)** : pas de paramètre `autoplay=1`, jamais ; la lecture démarre uniquement sur action de l'utilisateur.
+- **Confidentialité renforcée (au-delà de `NFR-05`)** : approche retenue = **façade « cliquer-pour-charger »** — la fiche n'embarque **aucun iframe** au chargement ; un bouton local (play) insère l'iframe à la demande. Résultat : **aucune connexion vers YouTube/Google tant que l'utilisateur n'a pas agi** (ni cookies, ni IP transmise), et **aucune miniature YouTube utilisée** (la façade utilise l'imagerie locale existante, pas `i.ytimg.com` — utiliser une miniature YouTube serait une réutilisation de visuel, exclue par `BR-08`). Alternative plus simple (iframe `loading="lazy"` direct) : rejetée car elle ouvre une connexion tierce au seul affichage de la fiche, ce que `NFR-05` veut éviter par défaut.
+- **Fallback (`FR-10`)** : pour `not_identified` / `embed_blocked` / `NULL`, le lecteur n'est **pas affiché** ; le **lien générique existant** (actuellement recherche YouTube par titre, `https://`, PartyApiController + seeder) reste la solution de repli, inchangé.
+- **Divulgation tiers (`NFR-05`)** : un libellé bilingue visible à côté du lecteur informe que le contenu est servi par YouTube (tiers externe) et que la lecture établit des connexions vers YouTube (cookies, données techniques).
+- **`BR-08` — séparation des droits** : la vérification des sources vidéo (tâche `TECH-017`) porte sur la **conformité d'intégration du lecteur officiel YouTube** (vidéo pertinente, intégration permise, chaîne officielle/autorisée si possible). Elle **ne remplace jamais** la vérification de licence d'image (`TECH-011`/`FR-09`/`BR-07`) : la vignette affichée reste placeholder ou image réelle sous licence redistribuable vérifiée, **indépendamment** de la présence d'une vidéo.
+- **CSP** : le lecteur nécessite `frame-src` vers `https://www.youtube-nocookie.com`. Une CSP est ajoutée **incrémentalement** (voir `TECH-015`), sans casser les styles/JS existants.
 
 ---
 
 ## 3. Architecture cible — fichiers concernés (delta uniquement)
 ```text
 migrations/
-  Version20261205*.php      # NOUVELLE migration réversible : image_source_url, image_license (cartoon)
+  Version2026120515*.php        # NOUVELLE migration réversible : youtube_video_id, youtube_video_status (cartoon)
 src/
-  Entity/Cartoon.php        # + imageSourceUrl (string 500, nullable), imageLicense (string 255, nullable)
+  Entity/Cartoon.php            # + youtubeVideoId (string 16, nullable), youtubeVideoStatus (string 32, nullable)
   Service/
-    VotesTableViewBuilder.php   # NOUVEAU : table {nickname, tier|"not_voted"} du tour courant
+    YoutubeVideoResolver.php    # NOUVEAU : validation/sanitisation ID, parsing URL, statut autorisé, URL lecteur dérivée (nocookie, sans autoplay)
   Controller/PartyApiController.php
-    # state : + votesTable, + contrôle d'accès par token de session, + Cache-Control: no-store
+    # state : currentCartoon + {youtubeVideoId, youtubeVideoStatus} — uniquement si statut = identified
+  EventSubscriber/CspSubscriber.php   # NOUVEAU : en-tête Content-Security-Policy (frame-src youtube-nocookie)
 templates/party/
-  play.html.twig / host.html.twig   # intégration de la table en direct (FR-08)
-  _votes_table.html.twig            # NOUVEAU fragment (rendu serveur ou client)
-  _image_credit.html.twig           # NOUVEAU : badge « placeholder » ou crédit licence selon imageLicense
-translations/
-  messages.fr.yaml / messages.ru.yaml  # + libellés table, « n'a pas encore voté », crédits
-assets/js/party.js                  # rendu de votesTable au polling (aucune logique de vote modifiée)
+  _youtube_player.html.twig     # NOUVEAU : façade cliquer-pour-charger + divulgation NFR-05 ; rien si absent/bloqué
+  play.html.twig / host.html.twig   # intégration du fragment (zone vidéo responsive)
+assets/js/party.js              # rendu de la façade selon payload ; insertion iframe au clic uniquement
+assets/styles/app.css           # responsive 16/9 (aspect-ratio), styles façade
+translations/messages.fr.yaml / messages.ru.yaml  # libellés lecteur, lecture manuelle, divulgation tiers, fallback
+src/Command/SetCartoonVideoCommand.php  # NOUVEAU : mise à jour de données idempotente (ID + statut par œuvre, entrée validée)
 docs/
-  IMAGE_PROVENANCE.md               # NOUVEAU manifest : placeholder | source + licence + preuve + date
+  VIDEO_SOURCES.md              # NOUVEAU manifest vidéo : œuvre, statut, ID, preuve d'intégration, date, vérificateur
+deployment/
+  update.md / rollback.md       # note migration révision 4
 tests/
-  Unit/VotesTableViewBuilderTest.php      # NOUVEAU
-  Functional/VotesTableAccessTest.php     # NOUVEAU : autorisation + exposition FR-08
+  Unit/YoutubeVideoResolverTest.php   # NOUVEAU
+  Functional/YoutubePlayerStateTest.php  # NOUVEAU : exposition conditionnelle + fallback + CSP + absence d'autoplay
 ```
-Fichiers **explicitement non modifiés** : `migrations/Version20261204221227.php`, les 25 SVG placeholders (hors intégration future d'images vérifiées), la logique du POST `/vote`.
+Fichiers **explicitement non modifiés** : `migrations/Version20261204221227.php`, `migrations/Version20261205134000.php`, les 25 SVG placeholders, la logique du `POST /vote`, `docs/IMAGE_PROVENANCE.md` (processus image inchangé).
 
 ---
 
-## 4. Modèle de données et migrations (avec Rollback)
+## 4. Modèle de données et migration (avec Rollback)
+### Schéma existant (inchangé)
+`Cartoon`, `PartySession`, `Participant`, `Vote` décrits en révision 3 ; colonnes `image_source_url`/`image_license` déjà en place (valeurs `NULL` pour les 25 œuvres).
 
-### Schéma existant (inchangé, commit `c377fee`)
-- `Cartoon` : `id`, `slug` (unique), `titleFr`, `titleRu`, `releaseYear`, `imagePath`, `genericUrl`, `sortOrder`.
-- `PartySession` : `code` (unique), `hostToken`, `status`, `currentCartoonIndex`, `roundStatus`, horodatages.
-- `Participant` : `partySession` (CASCADE), `nickname`, `participantToken`, `joinedAt`, unique `(party_session_id, nickname)`.
-- `Vote` : `partySession`, `participant`, `cartoon` (CASCADE), `tierValue` (5..1), `votedAt`, **unique** `(party_session_id, participant_id, cartoon_id)` = `BR-05`. Vote **immuable** (aucune route de modification ; 2e POST ⇒ 409).
+### Nouvelle migration (`TECH-013`) — `Version2026120515*`
+- `up()` : `ALTER TABLE cartoon ADD youtube_video_id VARCHAR(16) DEFAULT NULL` + `ADD youtube_video_status VARCHAR(32) DEFAULT NULL` — **écrite avec l'API Schéma Doctrine** (`$schema->getTable('cartoon')->addColumn(...)`) pour portabilité **SQLite (tests) / MariaDB (Hostinger)** ; le `down()` SQLite brut de `Version20261205134000` est un **écart connu, non modifié**, documenté.
+- `down()` : suppression des deux colonnes — réversibilité complète, aucune perte de données (colonnes nullables, 25 enregistrements conservés à `NULL`).
+- Valeurs de statut autorisées (validées applicativement, pas de contrainte CHECK pour portabilité) : `identified`, `not_identified`, `embed_blocked`.
+- Garanties : chaîne de migrations cohérente (`doctrine:migrations:status`), `doctrine:schema:validate` OK après `up`, `up` puis `down` testés localement.
+- Mise à jour des œuvres = **commande de données** (`TECH-017`), pas de nouvelle migration de schéma.
 
-### Nouvelle migration de provenance (`TECH-008`)
-- Nouvelle classe `Version20261205*` :
-  - `up()` : `ALTER TABLE cartoon ADD image_source_url VARCHAR(500) DEFAULT NULL` + `ADD image_license VARCHAR(255) DEFAULT NULL` (noms/longueurs exacts selon conventions Doctrine : `imageSourceUrl`, `imageLicense`).
-  - `down()` : `ALTER TABLE cartoon DROP image_source_url, DROP image_license` — réversibilité complète.
-- **Garanties** :
-  - Colonnes **nullables** (`NULL` = placeholder) ⇒ **aucune perte ni réécriture des 25 enregistrements existants** ; valeur par défaut `NULL` pour tous.
-  - `Version20261204221227` reste **figée** (jamais éditée) ; seule la nouvelle migration est ajoutée à la chaîne.
-  - `doctrine:migrations:status` doit montrer la chaîne cohérente ; `doctrine:schema:validate` OK après `up`.
-- Après migration, l'intégration d'une image réelle vérifiée = mise à jour de **données** (source + licence + fichier), sans nouvelle migration de schéma.
-
-### Exposition des données de vote (`FR-08`) — autorisation
-- `GET /api/party/{code}/state` : accès réservé aux membres de la session (participant via `participant_token_{code}` en session, ou hôte via token hôte) ; sinon `404` (session inexistante) / `403` (token étranger ou absent). Les écrans hôte/joueur existants fournissent déjà ces tokens — pas de régression attendue, testée (`VotesTableAccessTest`).
-- `votesTable` du tour courant : **uniquement** `nickname` + `tier` (`"S"|"A"|"B"|"C"|"D"|"not_voted"`) par participant. **Jamais** de tokens, d'ids internes, ni de données hors session. Réponse `Cache-Control: no-store`.
-
-### Rollback
-- Exécuter `doctrine:migrations:execute --down` avec le nom exact de la nouvelle classe de migration ; cela supprime les colonnes de provenance sans toucher aux données de votes/parties. Restaurer une sauvegarde BDD si nécessaire ([deployment/rollback.md](deployment/rollback.md)).
-- Rollback applicatif = re-déploiement du ZIP précédent sans écraser les releases existantes ; les placeholders restent la seule imagère ⇒ aucun effet de bord graphique.
+### Exposition dans `state` (`FR-10`)
+- `currentCartoon.youtubeVideoId` et `currentCartoon.youtubeVideoStatus` exposés **uniquement** si `youtubeVideoStatus === 'identified'` ; sinon champs **omis** (payload minimisé, fallback côté client). Aucun token, aucun identifiant interne, aucune URL construite côté client au-delà de l'ID.
+- `Cache-Control: no-store` conservé ; la réponse reste intra-session (autorisation existante inchangée).
 
 ---
 
 ## 5. Sécurité, confidentialité et secrets
-- **Écart identifié à combler (régression possible évitée)** : l'endpoint `state` est aujourd'hui public ; la révision impose l'autorisation par token de session **avant** d'exposer `votesTable` (`TECH-009`). Jusqu'à l'implémentation, aucune donnée individuelle de vote n'est exposée (la structure n'existe pas encore dans le payload).
-- **Minimisation** : `votesTable` limitée à pseudonyme + tier/`not_voted` du tour courant ; pas de tokens/ids dans le JSON ; pseudonymes éphémères, visibles uniquement entre membres de la même session (comportement validé, cadrage §13.4).
-- **Conservé** : CSRF formulaires ; validation `tierValue` ∈ `[1..5]` ; pseudo 1–30 ; `genericUrl` `https://` ; **`imageSourceUrl` aussi validé `https://`** ; logs sans secrets ni jetons.
-- **Droits d'auteur** : aucune image réelle sans licence vérifiée redistribuable + preuve dans `docs/IMAGE_PROVENANCE.md` ; crédits affichés si la licence l'exige.
-- **Secrets** : `APP_SECRET`/`DATABASE_URL` uniquement dans `.env.local` (jamais commités, jamais dans le ZIP).
+- **Validation/sanitisation (`TECH-014`)** : l'ID YouTube est validé par le service : entrée acceptée = ID brut `^[A-Za-z0-9_-]{11}$` **ou** URL `https://` YouTube (`youtube.com/watch?v=`, `youtu.be/`, `youtube-nocookie.com/embed/`) dont l'ID est extrait puis revalidé ; tout autre format ou domaine ⇒ rejet. Statut limité à l'enum autorisé. `youtubeVideoId` n'est jamais inséré dans du HTML sans échappement (sortie via `encodeURIComponent` JS / auto-échappement Twig).
+- **Iframe allowlist** : `src` construit **uniquement** côté serveur depuis l'ID validé : `https://www.youtube-nocookie.com/embed/{id}?rel=0` — **sans `autoplay`**, `loading="lazy"`, `title` localisé, `referrerpolicy="strict-origin-when-cross-origin"`, `allow="fullscreen; encrypted-media"`, `allowfullscreen`. Aucun autre domaine n'est autorisé dans le fragment.
+- **CSP (`TECH-015`)** : en-tête `Content-Security-Policy` via subscriber dédié : `frame-src https://www.youtube-nocookie.com`, `script-src 'self'`, `style-src 'self' 'unsafe-inline'` (styles inline existants des templates), `img-src 'self' data:`, `frame-ancestors 'self'`, `base-uri 'self'`, `form-action 'self'`, `default-src 'self'`. Politique testée sur tous les écrans existants (aucune régression host/play/results) ; `Content-Security-Policy-Report-Only` utilisé en premier temps de validation si nécessaire.
+- **`NFR-05`** : divulgation bilingue affichée avec la façade ; aucune connexion tierce avant action utilisateur (façade) ; `youtube-nocookie.com` atténue sans supprimer l'exposition (réserve explicite conservée dans le cadrage).
+- **Aucun token ni donnée utilisateur dans les URLs** : l'URL de lecteur ne contient que l'ID de vidéo public ; les URLs d'API restent intra-session (tokens en session PHP, jamais en query).
+- **Secrets** : inchangé — `APP_SECRET`/`DATABASE_URL` dans `.env.local` uniquement, jamais commités, jamais dans le ZIP.
 
 ---
 
 ## 6. Tâches ordonnées (`TECH-*`)
 
-### Réalisées (aucune replanification, preuve : commit `c377fee`)
+### Réalisées (aucune replanification ; preuves : commits `c377fee`, `94b337f`)
 | ID | Tâche | Statut |
 |---|---|---|
-| `TECH-001` | Initialisation Symfony 7.4 (Twig/Doctrine/AssetMapper/Translation/PHPUnit) | ✅ Fait |
-| `TECH-002` | Entités, repositories, migration initiale `Version20261204221227` | ✅ Fait |
-| `TECH-003` | Catalogue 25 œuvres semé + 25 placeholders SVG | ✅ Fait |
-| `TECH-004` | `PartyCodeGenerator` + `TierCalculator` (`S=5..D=1`, arrondi au plus proche, 0 vote ⇒ non classé) | ✅ Fait |
-| `TECH-005` | Contrôleurs + API (création, connexion, vote unique immuable 409, avancement hôte) | ✅ Fait |
-| `TECH-006` | API d'état + polling (`party.js`) | ✅ Fait |
-| `TECH-007` | Vues FR/RU, CSS responsive, guides deployment, pré-QA initiale | ✅ Fait |
+| `TECH-001..007` | App de base (Symfony 7.4, entités/migrations, catalogue 25, API, polling, vues FR/RU, guides) | ✅ Fait |
+| `TECH-008` | Migration provenance image réversible + entité | ✅ Fait (`94b337f`) |
+| `TECH-009` | `FR-08` backend : `VotesTableViewBuilder`, autorisation `state`, `no-store` | ✅ Fait (`94b337f`) |
+| `TECH-010` | `FR-08` frontend : table en direct, libellés FR/RU, badge/credit image | ✅ Fait (`94b337f`) |
+| `TECH-011` | `FR-09`/`BR-07` : manifest image `PLACEHOLDER` 25/25 (processus, pas de code) | ✅ Fait (`94b337f`, 0 image réelle sans preuve) |
+| `TECH-012` | Pré-QA + packaging + docs déploiement | ✅ Fait (`94b337f`) |
 
-### Nouvelles tâches incrémentales (périmètre validé 2026-12-05)
+### Nouvelles tâches incrémentales (périmètre validé 2026-12-05 : `FR-10`, `BR-08`, `NFR-05`)
 | ID | Tâche | Dépendances | Critères de fin & Tests |
 |---|---|---|---|
-| `TECH-008` | Nouvelle migration réversible ajoutant `imageSourceUrl`/`imageLicense` (nullables) à `cartoon` + getters/setters entité. **Ne jamais modifier `Version20261204221227`** | Approbation du plan | `doctrine:schema:validate` OK ; migration `up` puis `down` testées ; les 25 enregistrements existants conservés (valeurs `NULL`) ; chaîne de migrations cohérente (`migrations:status`) |
-| `TECH-009` | **`FR-08` backend** : `VotesTableViewBuilder` ; payload `state` + `votesTable` (`{nickname, tier|not_voted}` du tour courant) ; **contrôle d'accès par token de session sur `state`** ; `Cache-Control: no-store` ; payload minimisé | `TECH-008` | `VotesTableViewBuilderTest` (unit) : pseudo avec tier / `not_voted` / ordre stable ; `VotesTableAccessTest` (fonctionnel) : 404 session inconnue, 403 token absent/étranger, `votesTable` sans token/ids, mise à jour après vote, **2e vote toujours 409** (BR-05, immuabilité préservée), hôte ET joueurs voient la table |
-| `TECH-010` | **`FR-08` frontend** : fragment `votes_table.html.twig` intégré à `play.html.twig` et `host.html.twig` ; rendu `votesTable` dans `party.js` au polling ; libellés FR/RU (« n'a pas encore voté », entêtes) ; responsive ; badge « placeholder » / crédit licence selon `imageLicense` (fragment `_image_credit.html.twig`) | `TECH-009` | Table visible hôte + joueurs, actualisée à chaque cycle (~2 s), vote émetteur instantané ; bascule FR/RU complète ; aucune erreur JS ; suite PHPUnit existante toujours verte |
-| `TECH-011` | **`FR-09`/`BR-07` — vérification des droits d'images** (processus, pas de code) : checklist par œuvre (source, texte de licence, autorisation explicite de redistribution, preuve + date + vérificateur) ; manifest `docs/IMAGE_PROVENANCE.md` initial à `PLACEHOLDER` pour les 25 œuvres ; intégration d'une image réelle seulement si `VERIFIED_REDISTRIBUTABLE` (mise à jour données + fichier + crédits) | `TECH-008` (parallélisable avec `TECH-009`–`TECH-010`) | Manifest à jour œuvre par œuvre ; **0 image réelle sans preuve** ; défaut placeholder intact ; aucun téléchargement pendant la planification |
-| `TECH-012` | Pré-QA et packaging : suite PHPUnit complète, contrôle secrets, audit cohérence base ↔ fichiers ↔ manifest ; mise à jour `deployment/` si nécessaire | `TECH-010`, `TECH-011` | Suite verte ; ZIP sans secrets/données réelles ; manifest audité ; seul `public_html/` exposé (structure Hostinger inchangée) |
+| `TECH-013` | Migration réversible `Version2026120515*` : `youtube_video_id` (VARCHAR 16, NULL), `youtube_video_status` (VARCHAR 32, NULL) via API Schéma (portable SQLite/MariaDB) + champs entité. **Jamais modifier les migrations appliquées** | Approbation du plan | `schema:validate` OK ; `up`/`down` testés ; 25 enregistrements à `NULL` intacts ; chaîne cohérente |
+| `TECH-014` | `YoutubeVideoResolver` : validation/sanitisation ID ou URL YouTube, enum de statut, construction URL lecteur `youtube-nocookie` **sans autoplay** | `TECH-013` | `YoutubeVideoResolverTest` (unit) : IDs valides/invalides, URLs watch/youtu.be/embed, domaine étranger rejeté, statut invalide rejeté, URL dérivée exacte sans `autoplay` |
+| `TECH-015` | API `state` + CSP : exposition conditionnelle (`youtubeVideoId`/`youtubeVideoStatus` si `identified`) via resolver ; subscriber CSP (§5) ; non-régression des écrans | `TECH-014` | `YoutubePlayerStateTest` (fonctionnel) : champs absents si `NULL`/`not_identified`/`embed_blocked` (fallback), présents si `identified` ; en-tête CSP présent ; `no-store` ; sans token de session ⇒ 403 ; votesTable et 409 immuabilité inchangés |
+| `TECH-016` | Frontend : fragment `_youtube_player.html.twig` (façade cliquer-pour-charger, divulgation `NFR-05`, iframe officiel au clic), `party.js` (rendu conditionnel, insertion iframe au clic, fallback lien générique), CSS responsive 16/9, libellés FR/RU, intégration host+play | `TECH-015` | Fiche sans connexion YouTube au chargement (façade) ; lecture uniquement au clic ; fallback affiché pour œuvres sans vidéo ; FR/RU complets ; responsive mobile/desktop ; suite PHPUnit verte ; aucun runner JS ajouté, façade vérifiée manuellement en QA |
+| `TECH-017` | **Processus sources vidéo + données** (pas de code au-delà de la commande) : manifest `docs/VIDEO_SOURCES.md` par œuvre (statut initial `NULL`/non évalué pour les 25 — **aucune vidéo pré-identifiée dans ce plan**) ; identification opening/générique + test d'intégration réel (lecture embed OK ?) ; commande idempotente validée pour enregistrer ID + statut ; vidéos sans intégration ⇒ `embed_blocked` | `TECH-014` (parallélisable avec `TECH-015`–`TECH-016`) | Manifest œuvre par œuvre avec preuve (URL de la vidéo, résultat du test d'intégration, date, vérificateur) ; **0 ID enregistré sans test d'intégration positif** ; état `identified` ⇒ lecteur visible ; autre état ⇒ fallback ; **aucune prétention qu'une vidéo valide existe pour les 25** ; aucune miniature/fichier téléchargé ou stocké |
+| `TECH-018` | Pré-QA, sécurité et packaging : suite complète, audit CSP + allowlist + validation ID, contrôle « aucun fichier/miniature YouTube dans le dépôt », mise à jour `deployment/update.md`/`rollback.md`, ZIP Hostinger | `TECH-016`, `TECH-017` | Suite verte ; ZIP sans secrets/données réelles ; audit manifest vidéo et image cohérent ; structure Hostinger inchangée |
 
 ---
 
 ## 7. Critères d'acceptation (mappés au cadrage §9)
-- **Table en direct (`FR-08`)** : pendant chaque tour, tous les membres de la session (hôte inclus) voient la table des choix individuels du dessin animé courant : chaque participant avec `S|A|B|C|D` ou « n'a pas encore voté » ; actualisée à chaque cycle de polling après chaque vote ; l'émetteur voit son vote immédiatement.
-- **Vote unique immuable (`BR-05`)** : déjà implémenté et préservé — 2e tentative ⇒ `409`, aucun état altéré, aucune route de modification ; la table ne reflète jamais un vote en cours de modification.
-- **Autorisation (`NFR-01`)** : sans token de session valide, `state` (et donc la table de votes) est inaccessible ; le payload ne contient aucun jeton ni identifiant technique ; aucune visibilité hors session.
-- **Moyenne (`BR-04` confirmé)** : `S=5, A=4, B=3, C=2, D=1`, arrondi au plus proche ; 0 vote ⇒ non classé (`BR-06`) — déjà implémenté, tests unitaires existants.
-- **Images (`FR-09`, `BR-07`)** : les 25 œuvres affichent le placeholder SVG existant avec mention « placeholder » par défaut ; une image réelle n'apparaît que si `imageSourceUrl` + `imageLicense` sont renseignés et couverts par une preuve dans `docs/IMAGE_PROVENANCE.md` (licence autorisant explicitement la redistribution) ; crédits affichés si requis.
-- **Reste du périmètre** (inchangé, approuvé) : bilinguisme FR/RU, code + pseudo, défilement hôte, vignette + titre + lien générique, tier list collective et finale — déjà opérationnels.
+- **Lecteur YouTube (`FR-10`)** : pour une œuvre en `identified`, la fiche (hôte et joueurs) affiche une façade locale ; au clic de l'utilisateur, le lecteur officiel s'ouvre via `https://www.youtube-nocookie.com/embed/{id}` — **aucune lecture automatique** au chargement ou au changement de tour ; aucun fichier vidéo ni miniature YouTube téléchargé ou stocké ; le lecteur n'est jamais modifié.
+- **Fallback (`FR-10`)** : pour `not_identified`, `embed_blocked` ou non évalué, **aucun lecteur ni aucune trace de lecteur** à l'écran ; le lien générique existant s'affiche comme aujourd'hui.
+- **État de source enregistré** (`FR-10`) : les trois statuts sont représentables en base, saisie validée, traçés dans `docs/VIDEO_SOURCES.md`.
+- **`NFR-05`** : libellé bilingue de divulgation tiers visible avec la façade ; aucune requête tierce avant action utilisateur.
+- **`BR-08`** : la présence d'une vidéo intégrée n'implique aucun droit sur les visuels ; la règle image (`FR-09`/`BR-07` : placeholder par défaut, image réelle uniquement sous licence redistribuable vérifiée + preuve) s'applique **indépendamment** et reste inchangée.
+- **Périmètre existant préservé** : `FR-08` table en direct, `BR-05` vote unique immuable (409), `BR-04` moyenne `S=5..D=1`, bilinguisme, code + pseudo, défilement hôte, tier list — non modifiés, tests de non-régression exigés.
 
 ## 8. Stratégie QA et Sécurité (post-développement)
-- **Testing & QA** : suite PHPUnit complète (existante + `VotesTableViewBuilderTest`, `VotesTableAccessTest`) ; vérification FR/RU (libellés table + crédits), comportement du polling, responsive mobile/desktop, non-régression des écrans existants (l'ajout du contrôle d'accès sur `state` ne doit pas casser hôte/joueur).
-- **Security Auditor** : contrôle d'accès `state`, minimisation du payload, absence de secrets/jetons dans logs et dépôt, CSRF, XSS/injection SQL, `no-store`, validation `imageSourceUrl` (`https://`).
-- **Audit droits d'images** : cohérence base ↔ `public/images/cartoons/` ↔ `docs/IMAGE_PROVENANCE.md` ; toute image réelle sans preuve de licence redistribuable = **FAIL** (retour au placeholder).
+- **Testing & QA** : suite PHPUnit complète (+ `YoutubeVideoResolverTest`, `YoutubePlayerStateTest`) ; FR/RU ; responsive ; non-régression host/play/results avec CSP active ; vérification manuelle « aucune connexion tierce au chargement » et « lecture démarre seulement au clic » (onglet réseau) ; fallback visuel sur œuvres non évaluées (cas par défaut des 25 au départ).
+- **Security Auditor** : validation ID (rejet formats/domaines étrangers), URL lecteur construite uniquement par le resolver (aucun `autoplay`, aucun domaine hors allowlist), CSP effective sans contournement (`unsafe-inline` limité aux styles), absence de token/donnée utilisateur dans toute URL, absence de tout fichier vidéo/miniature YouTube dans le dépôt et le ZIP, logs sans secrets.
+- **Audit droits/manifests** : cohérence base ↔ `docs/VIDEO_SOURCES.md` (vidéo) et base ↔ `public/images/cartoons/` ↔ `docs/IMAGE_PROVENANCE.md` (image) ; toute vidéo `identified` sans preuve de test d'intégration = **FAIL** ; toute image réelle sans preuve de licence redistribuable = **FAIL** (retour placeholder). Les deux audits sont **distincts** (`BR-08`).
 
-## 9. Droits d'images — vérification de provenance (processus `TECH-011`)
-1. Par œuvre (25) : rechercher une ressource graphique sous licence **libre et explicitement redistribuable** (domaine public établi, CC BY/CC0 avec preuve, ou ressource fournie/validée par le propriétaire du projet) — ou pas d'image.
-2. Enregistrer dans `docs/IMAGE_PROVENANCE.md` : œuvre, URL source exacte, nom de licence, lien/texte du texte de licence, date + vérificateur, décision `VERIFIED_REDISTRIBUTABLE` / `PLACEHOLDER`.
-3. Intégration si vérifiée : copie locale dans `public/images/cartoons/`, mise à jour `imageSourceUrl`/`imageLicense` (commande de données idempotente), crédits si la licence l'exige. **Aucun hotlink.**
-4. Licence introuvable, ambiguë ou non redistribuable ⇒ **placeholder conservé**.
-5. **Statut initial : `PLACEHOLDER` pour les 25 œuvres.** Aucune source pré-qualifiée dans ce plan ; aucune image téléchargée pendant la planification.
+## 9. Droits et sources vidéo — processus de vérification (`TECH-017`)
+1. Par œuvre : identifier une **vidéo officiellement publiée** (générique/opening/credits) pertinente ; privilégier la chaîne officielle ou un diffuseur autorisé ; consigner URL + chaîne.
+2. **Tester l'intégration réelle** (iframe embed autorisé ? lecture hors youtube.com ? disponibilité géographique constatée) ; consigner le résultat daté.
+3. Enregistrer dans `docs/VIDEO_SOURCES.md` : œuvre, URL, ID, statut (`identified`/`not_identified`/`embed_blocked`), preuve du test d'intégration, date, vérificateur.
+4. Enregistrer en base via la commande validée (`TECH-017`) ; seulement les statuts de l'enum.
+5. Intégration permise = **droit d'embarquer via le lecteur officiel YouTube uniquement** : aucun téléchargement, stockage ou réutilisation de fichiers vidéo ou miniatures ; cela **ne préjuge de rien** pour les images (`BR-08` — audit image séparé, inchangé).
+6. **Statut initial : non évalué (`NULL`) pour les 25 œuvres.** Aucune vidéo n'a été recherchée ni vérifiée pendant la planification ; **ce plan ne revendique aucun ID valide**.
 
 ## 10. Risques, mitigations, rollback et packaging Hostinger
-- **Risque : régression sur `state`** (ajout d'autorisation) — écrans existants déjà pourvus de tokens ; tests fonctionnels de non-régression obligatoires (`TECH-009`).
-- **Risque : temps réel** — polling ~2 s, latence bornée, validée avec l'utilisateur ; endpoint léger indexé, `no-store`, arrêt en `finished` (déjà en place).
-- **Risque : droits d'images** — défaut placeholder strict + preuve obligatoire + audit bloquant ; aucune dépendance à des images réelles.
-- **Risque : migration** — colonnes nullables, `ALTER TABLE` additif sans perte ; `down()` testé ; migration appliquée jamais réécrite.
-- **Rollback** : `migrations:execute --down` sur la nouvelle migration ; restauration de sauvegarde BDD si nécessaire ; re-déploiement du ZIP précédent sans écraser les releases ([deployment/rollback.md](deployment/rollback.md)).
-- **Packaging Hostinger** : structure inchangée (`mandarin_app/` hors document root, `public_html/` = contenu de `public/`) ; ZIP sans `.env.local`, `var/cache|log`, `.git/`, tests, données réelles ; inspection + validation humaine avant tout déploiement (déploiement distant seulement sur demande explicite).
+- **Risque : disponibilité vidéo** — une vidéo peut être retirée, privée, géo-restreinte ou bloquée à l'intégration à tout moment ; mitigation : statut `embed_blocked` + fallback lien générique ; re-vérification possible via le manifest.
+- **Risque : conformité YouTube ToS** — lecteur officiel non modifié, aucun contournement ; `youtube-nocookie.com` = mode officiel ; toute évolution des conditions de YouTube peut impacter la fonctionnalité (risque consigné au cadrage).
+- **Risque : tiers externe (`NFR-05`)** — façade cliquer-pour-charger ; divulgation visible ; pas de miniatures tierces.
+- **Risque : régression CSP** — déploiement en deux temps (report-only si besoin), tests fonctionnels sur tous les écrans ; rollback = retrait de l'en-tête (une classe).
+- **Risque : migration** — colonnes nullables additives, API Schéma portable, `down()` testé ; migrations appliquées jamais réécrites.
+- **Risque : données vidéo fausses** — saisie uniquement via commande validée + preuve manifest ; audit bloquant en QA.
+- **Rollback** : `doctrine:migrations:execute --down` sur `Version2026120515*` (supprime les 2 colonnes, sans toucher aux votes/parties/images) ; re-déploiement du ZIP précédent sans écraser les releases ([deployment/rollback.md](deployment/rollback.md)) ; après rollback, l'app revient au comportement actuel (fallback permanent) sans effet de bord.
+- **Packaging Hostinger** : structure inchangée (`mandarin_app/` hors document root, `public_html/` = contenu de `public/`) ; ZIP sans `.env.local`, `var/`, `.git/`, tests, données réelles ; migration MariaDB exécutée via la procédure `deployment/update.md` ; inspection + validation humaine avant tout déploiement (déploiement distant seulement sur demande explicite).
 
-## 11. Décisions à valider par l'utilisateur
-1. ~~Version PHP / BDD Hostinger~~ : confirmé (PHP 8.3.37, MariaDB 11.8.9).
-2. ~~Catalogue 25 titres / règle `BR-04`~~ : confirmé (2026-12-05).
-3. **Approbation du présent plan révisé (révision 3, incrémentale)** : approuvé explicitement par l'utilisateur le 2026-12-05 pour le delta `TECH-008` → `TECH-012` sur la base du commit `c377fee`.
+## 11. Décisions validées par l'utilisateur
+1. **Approbation de la présente révision 4 (delta lecteur YouTube `TECH-013`→`TECH-018`)** : approuvée explicitement par l'utilisateur le 2026-12-05. Les approbations antérieures (révision 3 sur `c377fee`) ne couvraient pas ce périmètre.
+2. **D1 — Façade cliquer-pour-charger** : approuvée par validation du plan ; aucune connexion tierce avant action et aucune miniature YouTube utilisée.
+3. **D2 — CSP** : approuvée par validation du plan ; appliquer la CSP stricte après vérification locale des écrans et de ses directives, avec `Report-Only` uniquement comme étape de diagnostic si nécessaire.
+4. **D3 — Sources vidéo** : approuvées par validation du plan ; l'agent de développement identifie les vidéos selon `TECH-017` et documente les preuves au manifeste. Toute vidéo non vérifiable ou non intégrable reste en fallback.
+5. **D4 — Tests JS automatisés** : approuvés par validation du plan ; ne pas ajouter de runner JS. PHPUnit et les contrôles QA manuels prévus couvrent le comportement.
+6. ~~PHP/BDD Hostinger, catalogue, `BR-04`~~ : confirmés antérieurement (inchangés).
 
 ## 12. Hypothèses retenues pour le delta
-1. **Latence de la table en direct** : le polling existant (~2 s) est conservé, conformément au plan initial approuvé et aux limites de l'hébergement mutualisé.
-2. **Immutabilité du vote** : le vote reste strictement immuable ; un second vote est rejeté (`409`), comme dans l'application actuelle et `BR-05`.
-3. **Visibilité après le tour** : le tableau individuel est limité au tour courant ; les résultats finaux restent agrégés, sans nouvel historique nominatif, conformément à `FR-08` et à la minimisation des données.
-4. **Crédits des images** : la source et la licence sont toujours consignées dans le manifeste ; l'interface affiche les crédits exigés par la licence de l'image utilisée.
-5. **Vérification des images** : l'agent de développement vérifiera les sources publiques et leurs licences ; une image sans preuve suffisante reste un placeholder. Les fichiers autorisés fournis par le propriétaire pourront aussi être vérifiés.
+1. **Portée du lecteur** : un seul ID de vidéo par œuvre (générique/opening ou credits), pas de playlist ; si plusieurs candidats, un seul est retenu et tracé.
+2. **Statuts canoniques en anglais** (`identified`/`not_identified`/`embed_blocked`) en base, libellés FR/RU à l'affichage.
+3. **`NULL` = non évalué** ⇒ fallback immédiat ; les 25 œuvres démarrent en fallback, sans impact sur les parties en cours.
+4. **Le lien générique existant** (recherche YouTube par titre) reste le fallback et n'est pas remplacé.
+5. **Aucune vérification vidéo ni image n'est effectuée pendant la planification** ; l'identification œuvre par œuvre est une tâche d'implémentation (`TECH-017`, avec le même régime de preuve que `TECH-011`).
 
-Ces hypothèses font partie du périmètre proposé et seront confirmées par l'approbation explicite du présent plan révisé.
+Ces hypothèses et décisions sont confirmées par l'approbation explicite de la révision 4.

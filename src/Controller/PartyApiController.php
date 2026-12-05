@@ -12,6 +12,7 @@ use App\Repository\PartySessionRepository;
 use App\Repository\VoteRepository;
 use App\Service\TierCalculator;
 use App\Service\VotesTableViewBuilder;
+use App\Service\YoutubeVideoResolver;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -32,6 +33,7 @@ final class PartyApiController extends AbstractController
         VoteRepository $voteRepository,
         TierCalculator $tierCalculator,
         VotesTableViewBuilder $votesTableBuilder,
+        YoutubeVideoResolver $youtubeVideoResolver,
     ): JsonResponse {
         $party = $sessionRepository->findOneByCode($code);
         if ($party === null) {
@@ -81,6 +83,17 @@ final class PartyApiController extends AbstractController
                 'imageUrl' => $currentCartoon->getImageSourceUrl(),
                 'imageLicense' => $currentCartoon->getImageLicense(),
             ];
+
+            // FR-10: YouTube reference exposed only when the source status is
+            // `identified` (embed URL built server side by the resolver, no
+            // autoplay). Any other state keeps the generic-link fallback.
+            $youtube = $youtubeVideoResolver->expose(
+                $currentCartoon->getYoutubeVideoId(),
+                $currentCartoon->getYoutubeVideoStatus(),
+            );
+            if ($youtube !== null) {
+                $currentCartoonData += $youtube;
+            }
 
             $votes = $voteRepository->findBySessionAndCartoon($party, $currentCartoon);
             $voteCount = count($votes);

@@ -44,6 +44,12 @@ class Cartoon
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $imageLicense = null;
 
+    #[ORM\Column(length: 16, nullable: true)]
+    private ?string $youtubeVideoId = null;
+
+    #[ORM\Column(length: 32, nullable: true)]
+    private ?string $youtubeVideoStatus = null;
+
     public function __construct(
         string $slug,
         string $titleFr,
@@ -169,6 +175,30 @@ class Cartoon
     public function setImageLicense(?string $imageLicense): self
     {
         $this->imageLicense = $imageLicense;
+
+        return $this;
+    }
+
+    public function getYoutubeVideoId(): ?string
+    {
+        return $this->youtubeVideoId;
+    }
+
+    public function setYoutubeVideoId(?string $youtubeVideoId): self
+    {
+        $this->youtubeVideoId = $youtubeVideoId;
+
+        return $this;
+    }
+
+    public function getYoutubeVideoStatus(): ?string
+    {
+        return $this->youtubeVideoStatus;
+    }
+
+    public function setYoutubeVideoStatus(?string $youtubeVideoStatus): self
+    {
+        $this->youtubeVideoStatus = $youtubeVideoStatus;
 
         return $this;
     }

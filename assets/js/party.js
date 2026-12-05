@@ -23,6 +23,9 @@
   const votedBadgeEl = document.getElementById('voted-badge');
   const votesTableEl = document.getElementById('votes-table');
   const imageCreditEl = document.getElementById('cartoon-image-credit');
+  const youtubeBox = document.getElementById('youtube-player-box');
+  const youtubeFacade = youtubeBox ? youtubeBox.querySelector('.youtube-facade') : null;
+  const youtubePlayBtn = document.getElementById('youtube-facade-btn');
   const tierButtons = document.querySelectorAll('.tier-btn');
 
   const btnStart = document.getElementById('btn-start');
@@ -103,6 +106,64 @@
     }
   }
 
+  // FR-10 / NFR-05 — click-to-load façade: no iframe (hence no connection
+  // to YouTube/Google) is ever created before the user clicks play. The
+  // embed URL comes from the server-built allowlist (youtube-nocookie.com,
+  // no autoplay); it is re-validated here before any iframe is inserted.
+  const YOUTUBE_EMBED_PATTERN = /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}\?rel=0$/;
+  let youtubeEmbedUrl = null;
+  let youtubeLoadedUrl = null;
+
+  function resetYoutubeFacade() {
+    if (!youtubeFacade) return;
+    if (youtubeLoadedUrl !== null) {
+      youtubeFacade.innerHTML = '';
+      if (youtubePlayBtn) youtubeFacade.appendChild(youtubePlayBtn);
+    }
+    youtubeLoadedUrl = null;
+  }
+
+  function renderYoutubePlayer(cartoon) {
+    if (!youtubeBox || !youtubeFacade) return;
+    const embedUrl = typeof cartoon.youtubeEmbedUrl === 'string' ? cartoon.youtubeEmbedUrl : null;
+    const validEmbed = embedUrl !== null && YOUTUBE_EMBED_PATTERN.test(embedUrl);
+
+    if (!validEmbed) {
+      // No usable video: no player, no player trace at all (fallback).
+      youtubeEmbedUrl = null;
+      youtubeLoadedUrl = null;
+      youtubeBox.classList.add('hidden');
+      resetYoutubeFacade();
+      return;
+    }
+
+    youtubeBox.classList.remove('hidden');
+    if (embedUrl === youtubeLoadedUrl) {
+      // Same cartoon already playing: keep the iframe untouched.
+      youtubeEmbedUrl = embedUrl;
+      return;
+    }
+    // Round changed or player not started yet: show the local façade,
+    // never auto-start playback.
+    youtubeEmbedUrl = embedUrl;
+    resetYoutubeFacade();
+  }
+
+  youtubePlayBtn?.addEventListener('click', () => {
+    if (!youtubeEmbedUrl || youtubeLoadedUrl === youtubeEmbedUrl || !youtubeFacade) return;
+    const iframe = document.createElement('iframe');
+    iframe.src = youtubeEmbedUrl;
+    iframe.title = youtubePlayBtn.dataset.title || 'YouTube player';
+    iframe.loading = 'lazy';
+    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+    iframe.allow = 'fullscreen; encrypted-media';
+    iframe.allowFullscreen = true;
+    iframe.className = 'youtube-iframe';
+    youtubeFacade.innerHTML = '';
+    youtubeFacade.appendChild(iframe);
+    youtubeLoadedUrl = youtubeEmbedUrl;
+  });
+
   function renderState(data) {
     if (data.status === 'finished') {
       window.location.href = resultsUrl;
@@ -114,6 +175,7 @@
     if (data.status === 'waiting') {
       waitingBox?.classList.remove('hidden');
       stageBox?.classList.add('hidden');
+      renderYoutubePlayer({});
       return;
     }
 
@@ -136,6 +198,7 @@
       if (yearEl) yearEl.textContent = String(data.currentCartoon.releaseYear);
       if (genericLinkEl) genericLinkEl.href = data.currentCartoon.genericUrl;
       renderImageCredit(data.currentCartoon);
+      renderYoutubePlayer(data.currentCartoon);
     }
 
     renderVotesTable(data.votesTable);

@@ -4,3 +4,7 @@ Identifier la release actuelle et sauvegarder fichiers/base ; construire une nou
 ## Chaîne de migrations actuelle
 - `Version20261204221227` — schéma initial (figée, jamais modifiée).
 - `Version20261205134000` — ajout nullable `cartoon.image_source_url` / `cartoon.image_license` (TECH-008, réversible, aucun impact sur les 25 enregistrements). Annulation : voir `deployment/rollback.md`.
+- `Version20261205153000` — ajout nullable `cartoon.youtube_video_id` / `cartoon.youtube_video_status` (TECH-013, révision 4 lecteur YouTube `FR-10`, écrite via l'API Schéma Doctrine pour portabilité SQLite/MariaDB, aucun impact sur les 25 enregistrements). Annulation : voir `deployment/rollback.md`.
+
+## Données vidéo (`FR-10`, révision 4)
+Après la migration, les 25 œuvres démarrent avec `youtube_video_id`/`youtube_video_status` à `NULL` (fallback : lien générique, aucun lecteur affiché). L'enregistrement d'une vidéo se fait uniquement via la commande validée `php bin/console app:cartoon:set-video ...` après test d'intégration positif, traçé dans `docs/VIDEO_SOURCES.md` (0 ID sans preuve datée).

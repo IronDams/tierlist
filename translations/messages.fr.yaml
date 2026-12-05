@@ -59,6 +59,11 @@ image:
   placeholder_badge: "Image d'attente (placeholder)"
   credit_prefix: "Crédit image :"
 
+youtube:
+  player_title: "Lecteur vidéo YouTube"
+  play_label: "Lire la vidéo du générique"
+  disclosure: "Vidéo servie par YouTube (tiers externe) : la lecture établit des connexions vers YouTube (cookies, données techniques). Aucun fichier vidéo ni miniature n'est téléchargé ou stocké par l'application."
+
 error:
   invalid_code: "Code de partie invalide."
   invalid_nickname: "Veuillez saisir un pseudonyme (1 à 30 caractères)."

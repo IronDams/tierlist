@@ -1,0 +1,14 @@
+{# FR-10 / NFR-05 — façade cliquer-pour-charger :
+   aucun iframe YouTube au chargement (aucune connexion tierce tant que
+   l'utilisateur n'a pas agi), aucune miniature YouTube. Le rendu est
+   piloté par party.js selon le payload de l'API state : visible
+   uniquement si youtubeVideoStatus === 'identified'. #}
+<div id="youtube-player-box" class="youtube-player hidden" aria-live="polite">
+    <div class="youtube-facade">
+        <button id="youtube-facade-btn" type="button" class="btn youtube-play-btn" data-title="{{ 'youtube.player_title'|trans }}">
+            <span class="youtube-play-icon" aria-hidden="true">&#9654;</span>
+            <span id="youtube-play-label">{{ 'youtube.play_label'|trans }}</span>
+        </button>
+    </div>
+    <p class="youtube-disclosure muted">{{ 'youtube.disclosure'|trans }}</p>
+</div>
