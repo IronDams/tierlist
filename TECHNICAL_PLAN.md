@@ -1,176 +1,171 @@
 # Technical Plan — Tier List Dessins Animés (1980–2000, FR/RU) en mode Party
 
-**Statut** : `APPROVED_BY_USER`  
+**Statut** : `APPROVED_BY_USER`
 **Rôle** : Technical Planning  
-**Date** : 2026-12-04  
-**Référence cadrage** : [BUSINESS_REQUIREMENTS.md](BUSINESS_REQUIREMENTS.md) (validé par l'utilisateur)
+**Date** : 2026-12-05 (révision 3 — rebase sur l'état réel du dépôt)
+**Référence cadrage** : [BUSINESS_REQUIREMENTS.md](BUSINESS_REQUIREMENTS.md) (`VALIDATED_BY_USER`, 2026-12-05 : 25 titres approuvés, `BR-04` confirmé `S=5..D=1` arrondi au plus proche)
+**Commit de référence** : `c377fee051b44a67edcb203122f6a1b7719554ba` (implémentation `TECH-001..TECH-007`)
+
+> ⚠️ **Plan révisé nécessitant une approbation explicite de l'utilisateur avant tout développement supplémentaire.**
+> Cette révision est **incrémentale** : les tâches originales `TECH-001..TECH-007` sont **réalisées et validées dans le dépôt** (commit `c377fee`) ; le plan ne prévoit **aucune réinitialisation** et ne replanifie que le delta du périmètre validé :
+> (1) table en temps réel des choix individuels (`FR-08`), (2) images réelles uniquement sous licence vérifiable autorisant la redistribution, avec traçabilité source/licence (`FR-09`, `BR-07`).
+> Aucune image réelle n'a été téléchargée ni vérifiée à ce stade ; le plan n'en revendique aucune.
 
 ---
 
-## 1. État initial constaté (Preuves)
-- **Dépôt** : Aucun squelette Symfony ni `composer.json` présent à la racine (`AGENTS.md`, `BUSINESS_REQUIREMENTS.md`, `README.md`, `agents/`, `checklists/`, `deployment/`, `workflows/`).
-- **Environnement local observé** :
-  - `php -v` : **PHP 8.3.28** (`C:\laragon\bin\php\php-8.3.28-Win32-vs16-x64\php.exe`)
-  - `composer --version` : **Composer 2.8.4**
-- **Contraintes Hostinger** (cf. [deployment/hostinger-shared-hosting.md](deployment/hostinger-shared-hosting.md)) :
-  - **Version PHP cible confirmée** : **PHP 8.3.37**.
-  - **Base de données cible confirmée** : **MariaDB 11.8.9 (`11.8.9-MariaDB-log`)**.
-  - **Document root imposé** : **`public_html/`** est exposé au web au lieu de `public/`.
-  - **Alternative sûre retenue (hors `.htaccess` seul)** : Placer l'application Symfony (`src/`, `config/`, `vendor/`, `var/`, `migrations/`, `.env.local`) dans un répertoire **hors `public_html/`** (ex. `../mandarin_app/` au même niveau que `public_html/`), et ne déposer dans `public_html/` **que** le contenu de `public/` (`index.php`, `.htaccess`, `images/`, `assets/`), avec `public_html/index.php` pointant vers `../mandarin_app/vendor/autoload_runtime.php`. Ainsi, aucun fichier privé n'est accessible via HTTP.
+## 1. État initial constaté (Preuves — commit `c377fee`)
+- **Dépôt** : application Symfony **implémentée** (contrairement à la révision 2 qui décrivait un squelette absent — constat corrigé).
+  - `composer.json` : `symfony/framework-bundle` **`7.4.*`** (version installée **7.4.25**), `doctrine/orm ^3.8`, `doctrine/doctrine-migrations-bundle ^3.7`, `symfony/asset-mapper`, `symfony/translation`, `symfony/security-csrf`, `symfony/validator`, `monolog`, `php >= 8.2`.
+  - Entités présentes : `src/Entity/Cartoon.php`, `PartySession.php`, `Participant.php`, `Vote.php` + 4 repositories.
+  - Contrôleurs présents : `HomeController`, `PartyHostController`, `PartyPlayController`, `PartyApiController`.
+  - Services présents : `TierCalculator`, `PartyCodeGenerator`, `CartoonCatalogSeeder`, `SeedCartoonsCommand`, `LocaleSubscriber`.
+  - **Migration appliquée** : `migrations/Version20261204221227.php` — crée le schéma initial (4 tables, contrainte d'unicité vote) **sans** colonnes de provenance.
+  - **`Cartoon` actuel** : `slug`, `titleFr`, `titleRu`, `releaseYear`, `imagePath`, `genericUrl`, `sortOrder` — **pas de `imageSourceUrl` ni `imageLicense`**.
+  - **API `/api/party/{code}/state`** (src/Controller/PartyApiController.php:24) : expose `participants` (pseudonymes uniquement, **sans tiers individuels**), `voteCount`, `hasVoted`/`myVote` du demandeur, `roundResult`, `board`. **Le tableau par participant et par tier (`FR-08`) n'existe pas encore** ; l'endpoint n'exige pas encore de token de session.
+  - **Vote immuable (`BR-05`) déjà implémenté** : `POST /api/party/{code}/vote` rejette un second vote du même participant/cartoon par `409 Conflict` (PartyApiController.php:165-167) ; unicité DB en dernier recours.
+  - Assets : 25 vignettes **placeholder SVG** dans `public/images/cartoons/`, `assets/js`, `assets/styles`, templates `party/host|play|results.html.twig` (**pas de fragment `votes_table`**), traductions FR/RU.
+  - Tests présents : `tests/Unit/TierCalculatorTest.php`, `tests/Unit/PartyCodeGeneratorTest.php`, `tests/Functional/PartyFlowTest.php`. **Absents** : tests d'autorisation/exposition de la table des votes, test du builder de table.
+- **Environnement local** : PHP 8.3.28 (Laragon), Composer 2.8.4.
+- **Contraintes Hostinger confirmées** (cf. [deployment/hostinger-shared-hosting.md](deployment/hostinger-shared-hosting.md)) : PHP **8.3.37**, MariaDB **11.8.9**, document root `public_html/` ; application placée hors document root (`../mandarin_app/`), seul le contenu de `public/` déposé dans `public_html/`.
+- **Imagère (constat explicite)** : **aucune source d'image ni licence vérifiée** pour les 25 œuvres ; seuls les placeholders SVG existent et doivent être conservés par défaut.
 
 ---
 
-## 2. Approche technique justifiée
-- **Framework** : **Symfony 7.2** (pleinement compatible avec **PHP 8.3.28** local et **PHP 8.3.37** sur Hostinger).
-- **Frontend & Assets** : **Twig + Symfony AssetMapper** (zéro dépendance Node.js/Webpack pour le build de production, déploiement ZIP simplifié sur Hostinger mutualisé) + CSS responsive mobile-first (interface joueur type Kahoot) et desktop (vue hôte).
-- **Synchronisation mode Party (Option B)** : **Polling HTTP JSON** léger côté client (`fetch` toutes les 1,5–2 s vers `/api/party/{code}/state`) plutôt que WebSockets/Mercure, afin de garantir la compatibilité avec un hébergement mutualisé Hostinger sans daemon persistant.
-- **Base de données** : **Doctrine ORM + Doctrine Migrations** configuré pour **MariaDB 11.8.9** (`serverVersion=11.8.9-MariaDB`) en cible Hostinger, et SQLite pour les tests automatisés PHPUnit.
-- **Bilinguisme FR / RU** : Composant **Symfony Translation** (`messages.fr.yaml`, `messages.ru.yaml`) + sélecteur de langue (`fr` / `ru`) conservé en session HTTP.
-- **Vignettes & liens génériques** : Vignettes SVG stylisées hébergées localement dans `public/images/cartoons/` (évite tout blocage CORS/hotlink ou problème de droits sur des captures tierces) + lien générique externe (`https://`, ouvert avec `target="_blank" rel="noopener noreferrer"`).
+## 2. Approche technique justifiée (delta)
+- **Stack conservée** (approuvée et déjà en production de code) : Symfony 7.4, Twig + AssetMapper, Doctrine ORM/Migrations, Translation FR/RU, polling HTTP JSON (~2 s) vers `/api/party/{code}/state` — pas de WebSocket/Mercure, compatible mutualisé Hostinger.
+- **`FR-08` — table des votes en direct** : extension **incrémentale** de l'endpoint `state` existant : ajout d'une structure `votesTable` (par participant du tour courant : `tier` ou `not_voted`) construite par un service dédié `VotesTableViewBuilder`. Le mécanisme de polling existant (`party.js`) restitue la table à chaque cycle (~2 s) ; l'émetteur voit déjà son vote instantanément (`hasVoted`/`myVote`). Aucune nouvelle dépendance.
+- **Autorisation de l'endpoint `state` (nouvelle exigence)** : l'endpoint est aujourd'hui public ; il devra exiger un **token de session valide** (participant rattaché à la session ou hôte) avant de diffuser `votesTable` — sans casser les écrans existants (hôte et joueurs possèdent déjà leur token en session Symfony).
+- **`FR-09` / `BR-07` — images** : règle inchangée — **placeholder SVG existant par défaut pour les 25 œuvres** ; image réelle uniquement si licence **vérifiée autorisant explicitement la redistribution**, avec source/licence tracés. Aucun téléchargement pendant la planification ; vérification œuvre par œuvre = tâche de développement dédiée (`TECH-011`).
+- **Migration incrémentale** : ajout des colonnes de provenance par une **nouvelle migration réversible** ; la migration appliquée `Version20261204221227` n'est **jamais modifiée ni réécrite**.
 
 ---
 
-## 3. Architecture cible et zones/fichiers concernés
+## 3. Architecture cible — fichiers concernés (delta uniquement)
 ```text
-public/                     # Seul dossier exposé au web (Hostinger document root)
-  index.php
-  images/cartoons/*.svg     # 25 vignettes locales
-src/
-  Controller/
-    HomeController.php      # Accueil + choix langue + création/rejointe partie
-    PartyHostController.php # Création partie, salon hôte, passage au tour suivant, résultat
-    PartyPlayController.php # Connexion code+pseudo, écran de vote mobile/desktop
-    PartyApiController.php  # Endpoints JSON (état de session, vote, clôture/avance tour)
-  Entity/
-    Cartoon.php
-    PartySession.php
-    Participant.php
-    Vote.php
-  Repository/
-    CartoonRepository.php
-    PartySessionRepository.php
-    ParticipantRepository.php
-    VoteRepository.php
-  Service/
-    PartyCodeGenerator.php  # Génération de code court type Kahoot (ex: 6 caractères)
-    TierCalculator.php      # Calcul moyenne des votes (S=5..D=1) + arrondi au tier
-    CartoonCatalogSeeder.php# Chargement idempotent des 25 dessins animés validés
-  DataFixtures/ ou Command/
-    SeedCartoonsCommand.php # Commande `app:seed-cartoons` (exécutable en prod/install)
 migrations/
-  Version*.php              # Migrations réversibles (`up()` et `down()`)
-templates/
-  base.html.twig
-  home/index.html.twig
-  party/host.html.twig
-  party/play.html.twig
-  party/results.html.twig
+  Version20261205*.php      # NOUVELLE migration réversible : image_source_url, image_license (cartoon)
+src/
+  Entity/Cartoon.php        # + imageSourceUrl (string 500, nullable), imageLicense (string 255, nullable)
+  Service/
+    VotesTableViewBuilder.php   # NOUVEAU : table {nickname, tier|"not_voted"} du tour courant
+  Controller/PartyApiController.php
+    # state : + votesTable, + contrôle d'accès par token de session, + Cache-Control: no-store
+templates/party/
+  play.html.twig / host.html.twig   # intégration de la table en direct (FR-08)
+  _votes_table.html.twig            # NOUVEAU fragment (rendu serveur ou client)
+  _image_credit.html.twig           # NOUVEAU : badge « placeholder » ou crédit licence selon imageLicense
 translations/
-  messages.fr.yaml
-  messages.ru.yaml
-assets/
-  styles/app.css
-  controllers/ ou js/party.js
+  messages.fr.yaml / messages.ru.yaml  # + libellés table, « n'a pas encore voté », crédits
+assets/js/party.js                  # rendu de votesTable au polling (aucune logique de vote modifiée)
+docs/
+  IMAGE_PROVENANCE.md               # NOUVEAU manifest : placeholder | source + licence + preuve + date
 tests/
-  Unit/TierCalculatorTest.php
-  Unit/PartyCodeGeneratorTest.php
-  Functional/PartyFlowTest.php
+  Unit/VotesTableViewBuilderTest.php      # NOUVEAU
+  Functional/VotesTableAccessTest.php     # NOUVEAU : autorisation + exposition FR-08
 ```
+Fichiers **explicitement non modifiés** : `migrations/Version20261204221227.php`, les 25 SVG placeholders (hors intégration future d'images vérifiées), la logique du POST `/vote`.
 
 ---
 
 ## 4. Modèle de données et migrations (avec Rollback)
 
-### Entités
-1. **`Cartoon`**
-   - `id` (int, PK)
-   - `slug` (string, unique, 64)
-   - `titleFr` (string, 150)
-   - `titleRu` (string, 150)
-   - `releaseYear` (smallint : 1980–2000)
-   - `imagePath` (string, 255)
-   - `genericUrl` (string, 500)
-   - `sortOrder` (smallint)
-2. **`PartySession`**
-   - `id` (int, PK)
-   - `code` (string, unique, 8 — ex. 6 caractères alphanumériques sans ambiguïté `0/O/1/I`)
-   - `hostToken` (string, 64 — jeton aléatoire stocké en session navigateur de l'hôte pour autoriser le pilotage sans compte)
-   - `status` (string, 20 : `waiting`, `playing`, `finished`)
-   - `currentCartoonIndex` (smallint, default 0)
-   - `roundStatus` (string, 20 : `voting`, `revealed`)
-   - `createdAt` (datetime_immutable)
-   - `updatedAt` (datetime_immutable)
-3. **`Participant`**
-   - `id` (int, PK)
-   - `partySession` (ManyToOne → `PartySession`, `onDelete="CASCADE"`)
-   - `nickname` (string, 30)
-   - `participantToken` (string, 64 — jeton aléatoire éphémère de session)
-   - `joinedAt` (datetime_immutable)
-   - Index unique `(party_session_id, nickname)` pour éviter les doublons de pseudo dans une même partie.
-4. **`Vote`**
-   - `id` (int, PK)
-   - `partySession` (ManyToOne → `PartySession`, `onDelete="CASCADE"`)
-   - `participant` (ManyToOne → `Participant`, `onDelete="CASCADE"`)
-   - `cartoon` (ManyToOne → `Cartoon`, `onDelete="CASCADE"`)
-   - `tierValue` (smallint : `5=S, 4=A, 3=B, 2=C, 1=D`)
-   - `votedAt` (datetime_immutable)
-   - Contrainte d'unicité `(party_session_id, participant_id, cartoon_id)` garantissant `BR-05` (1 vote par participant et par dessin animé).
+### Schéma existant (inchangé, commit `c377fee`)
+- `Cartoon` : `id`, `slug` (unique), `titleFr`, `titleRu`, `releaseYear`, `imagePath`, `genericUrl`, `sortOrder`.
+- `PartySession` : `code` (unique), `hostToken`, `status`, `currentCartoonIndex`, `roundStatus`, horodatages.
+- `Participant` : `partySession` (CASCADE), `nickname`, `participantToken`, `joinedAt`, unique `(party_session_id, nickname)`.
+- `Vote` : `partySession`, `participant`, `cartoon` (CASCADE), `tierValue` (5..1), `votedAt`, **unique** `(party_session_id, participant_id, cartoon_id)` = `BR-05`. Vote **immuable** (aucune route de modification ; 2e POST ⇒ 409).
 
-### Stratégie de migration & Rollback
-- Chaque modification de schéma passe par une migration Doctrine versionnée dans `migrations/`.
-- Chaque classe `Version*` implémente explicitement `up()` et `down()` (ex. `DROP TABLE vote`, `DROP TABLE participant`, `DROP TABLE party_session`, `DROP TABLE cartoon`).
-- Procédure rollback : `php bin/console doctrine:migrations:execute --down 'DoctrineMigrations\Version...'` après restauration de la sauvegarde BDD si nécessaire.
+### Nouvelle migration de provenance (`TECH-008`)
+- Nouvelle classe `Version20261205*` :
+  - `up()` : `ALTER TABLE cartoon ADD image_source_url VARCHAR(500) DEFAULT NULL` + `ADD image_license VARCHAR(255) DEFAULT NULL` (noms/longueurs exacts selon conventions Doctrine : `imageSourceUrl`, `imageLicense`).
+  - `down()` : `ALTER TABLE cartoon DROP image_source_url, DROP image_license` — réversibilité complète.
+- **Garanties** :
+  - Colonnes **nullables** (`NULL` = placeholder) ⇒ **aucune perte ni réécriture des 25 enregistrements existants** ; valeur par défaut `NULL` pour tous.
+  - `Version20261204221227` reste **figée** (jamais éditée) ; seule la nouvelle migration est ajoutée à la chaîne.
+  - `doctrine:migrations:status` doit montrer la chaîne cohérente ; `doctrine:schema:validate` OK après `up`.
+- Après migration, l'intégration d'une image réelle vérifiée = mise à jour de **données** (source + licence + fichier), sans nouvelle migration de schéma.
+
+### Exposition des données de vote (`FR-08`) — autorisation
+- `GET /api/party/{code}/state` : accès réservé aux membres de la session (participant via `participant_token_{code}` en session, ou hôte via token hôte) ; sinon `404` (session inexistante) / `403` (token étranger ou absent). Les écrans hôte/joueur existants fournissent déjà ces tokens — pas de régression attendue, testée (`VotesTableAccessTest`).
+- `votesTable` du tour courant : **uniquement** `nickname` + `tier` (`"S"|"A"|"B"|"C"|"D"|"not_voted"`) par participant. **Jamais** de tokens, d'ids internes, ni de données hors session. Réponse `Cache-Control: no-store`.
+
+### Rollback
+- Exécuter `doctrine:migrations:execute --down` avec le nom exact de la nouvelle classe de migration ; cela supprime les colonnes de provenance sans toucher aux données de votes/parties. Restaurer une sauvegarde BDD si nécessaire ([deployment/rollback.md](deployment/rollback.md)).
+- Rollback applicatif = re-déploiement du ZIP précédent sans écraser les releases existantes ; les placeholders restent la seule imagère ⇒ aucun effet de bord graphique.
 
 ---
 
 ## 5. Sécurité, confidentialité et secrets
-- **Aucune donnée sensible** (`NFR-01`) : pas d'email, pas de mot de passe, pas de donnée personnelle. Les jetons `hostToken` et `participantToken` sont des identifiants techniques aléatoires (`random_bytes(32)`) éphémères stockés en session Symfony.
-- **Contrôle d'accès** :
-  - Seul le détenteur du `hostToken` valide en session peut démarrer la partie, clôturer un tour ou passer au dessin animé suivant.
-  - Seul un `participantToken` rattaché à la `PartySession` peut soumettre un vote.
-- **Protection des formulaires & API** :
-  - Protection CSRF sur les formulaires HTML.
-  - Validation stricte des entrées : code de partie alphanumérique, pseudo nettoyé (1–30 caractères, échappé automatiquement par Twig), `tierValue` contraint dans `[1..5]`.
-  - Validation stricte des URLs `genericUrl` (schéma `https://` uniquement).
-- **Secrets** : `APP_SECRET` et `DATABASE_URL` exclusivement dans `.env.local` sur le serveur (jamais commités, jamais inclus dans le ZIP de release).
-- **Logs** : Aucun secret ni jeton de session loggé.
+- **Écart identifié à combler (régression possible évitée)** : l'endpoint `state` est aujourd'hui public ; la révision impose l'autorisation par token de session **avant** d'exposer `votesTable` (`TECH-009`). Jusqu'à l'implémentation, aucune donnée individuelle de vote n'est exposée (la structure n'existe pas encore dans le payload).
+- **Minimisation** : `votesTable` limitée à pseudonyme + tier/`not_voted` du tour courant ; pas de tokens/ids dans le JSON ; pseudonymes éphémères, visibles uniquement entre membres de la même session (comportement validé, cadrage §13.4).
+- **Conservé** : CSRF formulaires ; validation `tierValue` ∈ `[1..5]` ; pseudo 1–30 ; `genericUrl` `https://` ; **`imageSourceUrl` aussi validé `https://`** ; logs sans secrets ni jetons.
+- **Droits d'auteur** : aucune image réelle sans licence vérifiée redistribuable + preuve dans `docs/IMAGE_PROVENANCE.md` ; crédits affichés si la licence l'exige.
+- **Secrets** : `APP_SECRET`/`DATABASE_URL` uniquement dans `.env.local` (jamais commités, jamais dans le ZIP).
 
 ---
 
 ## 6. Tâches ordonnées (`TECH-*`)
 
+### Réalisées (aucune replanification, preuve : commit `c377fee`)
+| ID | Tâche | Statut |
+|---|---|---|
+| `TECH-001` | Initialisation Symfony 7.4 (Twig/Doctrine/AssetMapper/Translation/PHPUnit) | ✅ Fait |
+| `TECH-002` | Entités, repositories, migration initiale `Version20261204221227` | ✅ Fait |
+| `TECH-003` | Catalogue 25 œuvres semé + 25 placeholders SVG | ✅ Fait |
+| `TECH-004` | `PartyCodeGenerator` + `TierCalculator` (`S=5..D=1`, arrondi au plus proche, 0 vote ⇒ non classé) | ✅ Fait |
+| `TECH-005` | Contrôleurs + API (création, connexion, vote unique immuable 409, avancement hôte) | ✅ Fait |
+| `TECH-006` | API d'état + polling (`party.js`) | ✅ Fait |
+| `TECH-007` | Vues FR/RU, CSS responsive, guides deployment, pré-QA initiale | ✅ Fait |
+
+### Nouvelles tâches incrémentales (périmètre validé 2026-12-05)
 | ID | Tâche | Dépendances | Critères de fin & Tests |
 |---|---|---|---|
-| `TECH-001` | Initialiser le projet Symfony (`webapp` minimal / Twig / Doctrine / AssetMapper / Translation / PHPUnit) et configurer `.gitignore` + `.env` | Plan approuvé | `php bin/console about` OK ; `.env.local` ignoré par Git ; seul `public/` exposé |
-| `TECH-002` | Créer les entités (`Cartoon`, `PartySession`, `Participant`, `Vote`), les repositories et la migration initiale réversible (`up`/`down`) | `TECH-001` | `doctrine:schema:validate` OK ; migration `up` et `down` testées |
-| `TECH-003` | Implémenter le catalogue des 25 dessins animés validés (`SeedCartoonsCommand` + 25 vignettes SVG dans `public/images/cartoons/` + liens génériques `https://`) | `TECH-002` | Commande `app:seed-cartoons` idempotente ; 25 œuvres FR/RU présentes |
-| `TECH-004` | Implémenter `PartyCodeGenerator` et `TierCalculator` (moyenne `S=5..D=1`, arrondi au tier le plus proche, gestion 0 vote) | `TECH-002` | Tests unitaires `TierCalculatorTest` et `PartyCodeGeneratorTest` verts |
-| `TECH-005` | Implémenter les contrôleurs et API (`HomeController`, `PartyHostController`, `PartyPlayController`, `PartyApiController`) avec contrôle d'accès par tokens de session | `TECH-003`, `TECH-004` | Tests fonctionnels `PartyFlowTest` : création, connexion code+pseudo, vote unique, calcul moyenne, fin de partie |
-| `TECH-006` | Implémenter les vues Twig bilingues (`translations/messages.fr.yaml`, `messages.ru.yaml`), le CSS responsive et le polling JS (`party.js`) | `TECH-005` | Bascule FR/RU fonctionnelle ; écrans hôte, joueur, salon et tier list finale opérationnels sans erreur JS |
-| `TECH-007` | Mettre à jour les guides `deployment/` si nécessaire et préparer la vérification pré-QA (linter, PHPUnit, check secrets) | `TECH-006` | Suite PHPUnit complète verte ; aucun secret ou donnée réelle dans le dépôt |
+| `TECH-008` | Nouvelle migration réversible ajoutant `imageSourceUrl`/`imageLicense` (nullables) à `cartoon` + getters/setters entité. **Ne jamais modifier `Version20261204221227`** | Approbation du plan | `doctrine:schema:validate` OK ; migration `up` puis `down` testées ; les 25 enregistrements existants conservés (valeurs `NULL`) ; chaîne de migrations cohérente (`migrations:status`) |
+| `TECH-009` | **`FR-08` backend** : `VotesTableViewBuilder` ; payload `state` + `votesTable` (`{nickname, tier|not_voted}` du tour courant) ; **contrôle d'accès par token de session sur `state`** ; `Cache-Control: no-store` ; payload minimisé | `TECH-008` | `VotesTableViewBuilderTest` (unit) : pseudo avec tier / `not_voted` / ordre stable ; `VotesTableAccessTest` (fonctionnel) : 404 session inconnue, 403 token absent/étranger, `votesTable` sans token/ids, mise à jour après vote, **2e vote toujours 409** (BR-05, immuabilité préservée), hôte ET joueurs voient la table |
+| `TECH-010` | **`FR-08` frontend** : fragment `votes_table.html.twig` intégré à `play.html.twig` et `host.html.twig` ; rendu `votesTable` dans `party.js` au polling ; libellés FR/RU (« n'a pas encore voté », entêtes) ; responsive ; badge « placeholder » / crédit licence selon `imageLicense` (fragment `_image_credit.html.twig`) | `TECH-009` | Table visible hôte + joueurs, actualisée à chaque cycle (~2 s), vote émetteur instantané ; bascule FR/RU complète ; aucune erreur JS ; suite PHPUnit existante toujours verte |
+| `TECH-011` | **`FR-09`/`BR-07` — vérification des droits d'images** (processus, pas de code) : checklist par œuvre (source, texte de licence, autorisation explicite de redistribution, preuve + date + vérificateur) ; manifest `docs/IMAGE_PROVENANCE.md` initial à `PLACEHOLDER` pour les 25 œuvres ; intégration d'une image réelle seulement si `VERIFIED_REDISTRIBUTABLE` (mise à jour données + fichier + crédits) | `TECH-008` (parallélisable avec `TECH-009`–`TECH-010`) | Manifest à jour œuvre par œuvre ; **0 image réelle sans preuve** ; défaut placeholder intact ; aucun téléchargement pendant la planification |
+| `TECH-012` | Pré-QA et packaging : suite PHPUnit complète, contrôle secrets, audit cohérence base ↔ fichiers ↔ manifest ; mise à jour `deployment/` si nécessaire | `TECH-010`, `TECH-011` | Suite verte ; ZIP sans secrets/données réelles ; manifest audité ; seul `public_html/` exposé (structure Hostinger inchangée) |
 
 ---
 
-## 7. Stratégie QA et Sécurité (post-développement)
-- **Testing & QA** :
-  - Exécution de la suite PHPUnit complète (`TierCalculatorTest`, `PartyCodeGeneratorTest`, `PartyFlowTest`).
-  - Vérification des traductions FR/RU, du défilement des 25 œuvres, du calcul de moyenne et du responsive mobile/desktop.
-- **Security Auditor** :
-  - Vérification de l'isolation `public/`, absence de secrets/tokens dans les logs ou le dépôt, contrôle d'accès hôte/participant, validation des entrées et absence de XSS/injection SQL.
+## 7. Critères d'acceptation (mappés au cadrage §9)
+- **Table en direct (`FR-08`)** : pendant chaque tour, tous les membres de la session (hôte inclus) voient la table des choix individuels du dessin animé courant : chaque participant avec `S|A|B|C|D` ou « n'a pas encore voté » ; actualisée à chaque cycle de polling après chaque vote ; l'émetteur voit son vote immédiatement.
+- **Vote unique immuable (`BR-05`)** : déjà implémenté et préservé — 2e tentative ⇒ `409`, aucun état altéré, aucune route de modification ; la table ne reflète jamais un vote en cours de modification.
+- **Autorisation (`NFR-01`)** : sans token de session valide, `state` (et donc la table de votes) est inaccessible ; le payload ne contient aucun jeton ni identifiant technique ; aucune visibilité hors session.
+- **Moyenne (`BR-04` confirmé)** : `S=5, A=4, B=3, C=2, D=1`, arrondi au plus proche ; 0 vote ⇒ non classé (`BR-06`) — déjà implémenté, tests unitaires existants.
+- **Images (`FR-09`, `BR-07`)** : les 25 œuvres affichent le placeholder SVG existant avec mention « placeholder » par défaut ; une image réelle n'apparaît que si `imageSourceUrl` + `imageLicense` sont renseignés et couverts par une preuve dans `docs/IMAGE_PROVENANCE.md` (licence autorisant explicitement la redistribution) ; crédits affichés si requis.
+- **Reste du périmètre** (inchangé, approuvé) : bilinguisme FR/RU, code + pseudo, défilement hôte, vignette + titre + lien générique, tier list collective et finale — déjà opérationnels.
 
----
+## 8. Stratégie QA et Sécurité (post-développement)
+- **Testing & QA** : suite PHPUnit complète (existante + `VotesTableViewBuilderTest`, `VotesTableAccessTest`) ; vérification FR/RU (libellés table + crédits), comportement du polling, responsive mobile/desktop, non-régression des écrans existants (l'ajout du contrôle d'accès sur `state` ne doit pas casser hôte/joueur).
+- **Security Auditor** : contrôle d'accès `state`, minimisation du payload, absence de secrets/jetons dans logs et dépôt, CSRF, XSS/injection SQL, `no-store`, validation `imageSourceUrl` (`https://`).
+- **Audit droits d'images** : cohérence base ↔ `public/images/cartoons/` ↔ `docs/IMAGE_PROVENANCE.md` ; toute image réelle sans preuve de licence redistribuable = **FAIL** (retour au placeholder).
 
-## 8. Risques, mitigations et packaging/déploiement
-- **Risque : Version PHP sur Hostinger < 8.2** → *Mitigation* : Vérifier le panneau Hostinger avant le packaging ; si PHP 8.1, utiliser Symfony 6.4 LTS.
-- **Risque : Charge polling avec de nombreux joueurs** → *Mitigation* : Endpoint `/api/party/{code}/state` léger (requête indexée par `code`), intervalle 2 s, arrêt automatique du polling en statut `finished`.
-- **Packaging Hostinger (`public_html/`)** :
-  - Dans le dépôt et les tests locaux, la structure standard Symfony (`public/`) est conservée.
-  - Pour le livrable/guide Hostinger : séparation stricte entre `mandarin_app/` (hors document root : `src/`, `config/`, `vendor/`, `var/`, `migrations/`, `templates/`, `translations/`) et `public_html/` (contenu de `public/` uniquement, avec `index.php` adapté vers `../mandarin_app/vendor/autoload_runtime.php` — ou lien symbolique si SSH disponible).
-  - Construction du ZIP sans `.env.local`, `var/cache/*`, `var/log/*`, `.git/`, ni tests/données réelles ; inspection du ZIP et validation humaine finale avant tout déploiement.
+## 9. Droits d'images — vérification de provenance (processus `TECH-011`)
+1. Par œuvre (25) : rechercher une ressource graphique sous licence **libre et explicitement redistribuable** (domaine public établi, CC BY/CC0 avec preuve, ou ressource fournie/validée par le propriétaire du projet) — ou pas d'image.
+2. Enregistrer dans `docs/IMAGE_PROVENANCE.md` : œuvre, URL source exacte, nom de licence, lien/texte du texte de licence, date + vérificateur, décision `VERIFIED_REDISTRIBUTABLE` / `PLACEHOLDER`.
+3. Intégration si vérifiée : copie locale dans `public/images/cartoons/`, mise à jour `imageSourceUrl`/`imageLicense` (commande de données idempotente), crédits si la licence l'exige. **Aucun hotlink.**
+4. Licence introuvable, ambiguë ou non redistribuable ⇒ **placeholder conservé**.
+5. **Statut initial : `PLACEHOLDER` pour les 25 œuvres.** Aucune source pré-qualifiée dans ce plan ; aucune image téléchargée pendant la planification.
 
----
+## 10. Risques, mitigations, rollback et packaging Hostinger
+- **Risque : régression sur `state`** (ajout d'autorisation) — écrans existants déjà pourvus de tokens ; tests fonctionnels de non-régression obligatoires (`TECH-009`).
+- **Risque : temps réel** — polling ~2 s, latence bornée, validée avec l'utilisateur ; endpoint léger indexé, `no-store`, arrêt en `finished` (déjà en place).
+- **Risque : droits d'images** — défaut placeholder strict + preuve obligatoire + audit bloquant ; aucune dépendance à des images réelles.
+- **Risque : migration** — colonnes nullables, `ALTER TABLE` additif sans perte ; `down()` testé ; migration appliquée jamais réécrite.
+- **Rollback** : `migrations:execute --down` sur la nouvelle migration ; restauration de sauvegarde BDD si nécessaire ; re-déploiement du ZIP précédent sans écraser les releases ([deployment/rollback.md](deployment/rollback.md)).
+- **Packaging Hostinger** : structure inchangée (`mandarin_app/` hors document root, `public_html/` = contenu de `public/`) ; ZIP sans `.env.local`, `var/cache|log`, `.git/`, tests, données réelles ; inspection + validation humaine avant tout déploiement (déploiement distant seulement sur demande explicite).
 
-## 9. Décisions à valider par l'utilisateur
-1. ~~**Version PHP / BDD sur Hostinger**~~ : **Confirmé** — PHP **8.3.37** et **MariaDB 11.8.9** (`11.8.9-MariaDB-log`).
-2. ~~**Vignettes**~~ : **Confirmé** — 25 vignettes SVG stylisées générées localement dans `public/images/cartoons/`.
-3. **Approbation du plan** : Approuvez-vous ce `TECHNICAL_PLAN.md` pour lancer le développement (`TECH-001` à `TECH-007`) ?
+## 11. Décisions à valider par l'utilisateur
+1. ~~Version PHP / BDD Hostinger~~ : confirmé (PHP 8.3.37, MariaDB 11.8.9).
+2. ~~Catalogue 25 titres / règle `BR-04`~~ : confirmé (2026-12-05).
+3. **Approbation du présent plan révisé (révision 3, incrémentale)** : approuvé explicitement par l'utilisateur le 2026-12-05 pour le delta `TECH-008` → `TECH-012` sur la base du commit `c377fee`.
+
+## 12. Hypothèses retenues pour le delta
+1. **Latence de la table en direct** : le polling existant (~2 s) est conservé, conformément au plan initial approuvé et aux limites de l'hébergement mutualisé.
+2. **Immutabilité du vote** : le vote reste strictement immuable ; un second vote est rejeté (`409`), comme dans l'application actuelle et `BR-05`.
+3. **Visibilité après le tour** : le tableau individuel est limité au tour courant ; les résultats finaux restent agrégés, sans nouvel historique nominatif, conformément à `FR-08` et à la minimisation des données.
+4. **Crédits des images** : la source et la licence sont toujours consignées dans le manifeste ; l'interface affiche les crédits exigés par la licence de l'image utilisée.
+5. **Vérification des images** : l'agent de développement vérifiera les sources publiques et leurs licences ; une image sans preuve suffisante reste un placeholder. Les fichiers autorisés fournis par le propriétaire pourront aussi être vérifiés.
+
+Ces hypothèses font partie du périmètre proposé et seront confirmées par l'approbation explicite du présent plan révisé.

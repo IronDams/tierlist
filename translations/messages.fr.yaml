@@ -48,6 +48,17 @@ results:
   unranked: "Non classés (0 vote)"
   new_party: "Nouvelle partie"
 
+votes_table:
+  title: "Votes du tour en direct"
+  col_nickname: "Participant"
+  col_tier: "Rang choisi"
+  not_voted: "N'a pas encore voté"
+  empty: "En attente des votes..."
+
+image:
+  placeholder_badge: "Image d'attente (placeholder)"
+  credit_prefix: "Crédit image :"
+
 error:
   invalid_code: "Code de partie invalide."
   invalid_nickname: "Veuillez saisir un pseudonyme (1 à 30 caractères)."

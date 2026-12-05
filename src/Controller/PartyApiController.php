@@ -11,6 +11,7 @@ use App\Repository\ParticipantRepository;
 use App\Repository\PartySessionRepository;
 use App\Repository\VoteRepository;
 use App\Service\TierCalculator;
+use App\Service\VotesTableViewBuilder;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -30,10 +31,23 @@ final class PartyApiController extends AbstractController
         CartoonRepository $cartoonRepository,
         VoteRepository $voteRepository,
         TierCalculator $tierCalculator,
+        VotesTableViewBuilder $votesTableBuilder,
     ): JsonResponse {
         $party = $sessionRepository->findOneByCode($code);
         if ($party === null) {
             return $this->json(['error' => 'Party not found'], Response::HTTP_NOT_FOUND);
+        }
+
+        $hostToken = $request->getSession()->get('host_token_' . $party->getCode());
+        $isHost = is_string($hostToken) && hash_equals($party->getHostToken(), $hostToken);
+
+        $participantToken = $request->getSession()->get('participant_token_' . $party->getCode());
+        $participant = is_string($participantToken)
+            ? $participantRepository->findOneBySessionAndToken($party, $participantToken)
+            : null;
+
+        if (!$isHost && $participant === null) {
+            return $this->json(['error' => 'Session authorization required'], Response::HTTP_FORBIDDEN);
         }
 
         $locale = $request->getLocale();
@@ -47,16 +61,12 @@ final class PartyApiController extends AbstractController
             $participants[] = ['nickname' => $p->getNickname()];
         }
 
-        $participantToken = $request->getSession()->get('participant_token_' . $party->getCode());
-        $participant = is_string($participantToken)
-            ? $participantRepository->findOneBySessionAndToken($party, $participantToken)
-            : null;
-
         $currentCartoonData = null;
         $voteCount = 0;
         $hasVoted = false;
         $myVote = null;
         $roundResult = null;
+        $votesTable = [];
 
         if ($currentCartoon !== null) {
             $currentCartoonData = [
@@ -68,10 +78,14 @@ final class PartyApiController extends AbstractController
                 'releaseYear' => $currentCartoon->getReleaseYear(),
                 'imagePath' => '/' . ltrim($currentCartoon->getImagePath(), '/'),
                 'genericUrl' => $currentCartoon->getGenericUrl(),
+                'imageUrl' => $currentCartoon->getImageSourceUrl(),
+                'imageLicense' => $currentCartoon->getImageLicense(),
             ];
 
             $votes = $voteRepository->findBySessionAndCartoon($party, $currentCartoon);
             $voteCount = count($votes);
+
+            $votesTable = $votesTableBuilder->build($party->getParticipants(), $votes);
 
             if ($participant !== null) {
                 $existingVote = $voteRepository->findOneBySessionParticipantCartoon($party, $participant, $currentCartoon);
@@ -107,7 +121,7 @@ final class PartyApiController extends AbstractController
             }
         }
 
-        return $this->json([
+        $response = $this->json([
             'code' => $party->getCode(),
             'status' => $party->getStatus(),
             'roundStatus' => $party->getRoundStatus(),
@@ -120,8 +134,12 @@ final class PartyApiController extends AbstractController
             'hasVoted' => $hasVoted,
             'myVote' => $myVote,
             'roundResult' => $roundResult,
+            'votesTable' => $votesTable,
             'board' => $boardSummary,
         ]);
+        $response->headers->set('Cache-Control', 'no-store');
+
+        return $response;
     }
 
     #[Route('/vote', name: 'app_api_party_vote', methods: ['POST'])]

@@ -1,0 +1,17 @@
+<section id="votes-table-card" class="card mt-2">
+    <h2 style="margin-top: 0;">{{ 'votes_table.title'|trans }}</h2>
+    <table id="votes-table"
+           class="votes-table"
+           data-not-voted-text="{{ 'votes_table.not_voted'|trans }}"
+           data-empty-text="{{ 'votes_table.empty'|trans }}">
+        <thead>
+            <tr>
+                <th scope="col">{{ 'votes_table.col_nickname'|trans }}</th>
+                <th scope="col">{{ 'votes_table.col_tier'|trans }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td class="muted" colspan="2">{{ 'votes_table.empty'|trans }}</td></tr>
+        </tbody>
+    </table>
+</section>

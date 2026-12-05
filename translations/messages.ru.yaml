@@ -48,6 +48,17 @@ results:
   unranked: "Без оценки (0 голосов)"
   new_party: "Новая игра"
 
+votes_table:
+  title: "Голоса раунда в прямом эфире"
+  col_nickname: "Участник"
+  col_tier: "Выбранный ранг"
+  not_voted: "Ещё не голосовал"
+  empty: "Ожидание голосов..."
+
+image:
+  placeholder_badge: "Изображение-заглушка"
+  credit_prefix: "Автор изображения :"
+
 error:
   invalid_code: "Неверный код игры."
   invalid_nickname: "Введите никнейм (от 1 до 30 символов)."

@@ -21,6 +21,8 @@
   const voteCountEl = document.getElementById('vote-count');
   const roundResultEl = document.getElementById('round-result');
   const votedBadgeEl = document.getElementById('voted-badge');
+  const votesTableEl = document.getElementById('votes-table');
+  const imageCreditEl = document.getElementById('cartoon-image-credit');
   const tierButtons = document.querySelectorAll('.tier-btn');
 
   const btnStart = document.getElementById('btn-start');
@@ -44,6 +46,61 @@
       pill.textContent = p.nickname;
       playersList.appendChild(pill);
     });
+  }
+
+  function renderVotesTable(rows) {
+    if (!votesTableEl) return;
+    const tbody = votesTableEl.querySelector('tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    const rows_ = rows || [];
+    if (rows_.length === 0) {
+      const empty = document.createElement('tr');
+      const cell = document.createElement('td');
+      cell.className = 'muted';
+      cell.colSpan = 2;
+      cell.textContent = votesTableEl.dataset.emptyText || '';
+      empty.appendChild(cell);
+      tbody.appendChild(empty);
+      return;
+    }
+    rows_.forEach((row) => {
+      const tr = document.createElement('tr');
+      const name = document.createElement('td');
+      name.textContent = row.nickname;
+      const tier = document.createElement('td');
+      if (row.tier === 'not_voted') {
+        tier.className = 'muted';
+        tier.textContent = votesTableEl.dataset.notVotedText || '...';
+      } else {
+        tier.className = 'tier-cell';
+        tier.innerHTML = '<span class="pill tier-badge tier-badge-' + row.tier + '">' + row.tier + '</span>';
+      }
+      tr.appendChild(name);
+      tr.appendChild(tier);
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderImageCredit(cartoon) {
+    if (!imageCreditEl) return;
+    imageCreditEl.innerHTML = '';
+    if (cartoon.imageLicense) {
+      const prefix = document.createElement('span');
+      prefix.textContent = imageCreditEl.dataset.creditPrefix + ' ';
+      const link = document.createElement('a');
+      link.href = cartoon.imageUrl || '#';
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = cartoon.imageLicense;
+      imageCreditEl.appendChild(prefix);
+      imageCreditEl.appendChild(link);
+    } else {
+      const badge = document.createElement('span');
+      badge.className = 'pill image-credit-badge';
+      badge.textContent = imageCreditEl.dataset.placeholderText || 'placeholder';
+      imageCreditEl.appendChild(badge);
+    }
   }
 
   function renderState(data) {
@@ -78,7 +135,10 @@
       }
       if (yearEl) yearEl.textContent = String(data.currentCartoon.releaseYear);
       if (genericLinkEl) genericLinkEl.href = data.currentCartoon.genericUrl;
+      renderImageCredit(data.currentCartoon);
     }
+
+    renderVotesTable(data.votesTable);
 
     if (voteCountEl) {
       voteCountEl.textContent = `${data.voteCount} / ${data.participantCount}`;

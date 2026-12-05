@@ -39,8 +39,11 @@
                 <p id="cartoon-alt-title" class="muted"></p>
                 <p><span class="pill" id="cartoon-year"></span></p>
                 <a id="cartoon-generic-link" class="btn btn-secondary" href="#" target="_blank" rel="noopener noreferrer">{{ 'play.open_generic'|trans }}</a>
+                {% include 'party/_image_credit.html.twig' %}
             </div>
         </div>
+
+        {% include 'party/_votes_table.html.twig' %}
 
         <div id="round-result"
              class="alert hidden mt-2"

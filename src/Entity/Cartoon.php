@@ -38,6 +38,12 @@ class Cartoon
     #[ORM\Column(type: Types::SMALLINT)]
     private int $sortOrder;
 
+    #[ORM\Column(length: 500, nullable: true)]
+    private ?string $imageSourceUrl = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $imageLicense = null;
+
     public function __construct(
         string $slug,
         string $titleFr,
@@ -139,6 +145,30 @@ class Cartoon
     public function setSortOrder(int $sortOrder): self
     {
         $this->sortOrder = $sortOrder;
+
+        return $this;
+    }
+
+    public function getImageSourceUrl(): ?string
+    {
+        return $this->imageSourceUrl;
+    }
+
+    public function setImageSourceUrl(?string $imageSourceUrl): self
+    {
+        $this->imageSourceUrl = $imageSourceUrl;
+
+        return $this;
+    }
+
+    public function getImageLicense(): ?string
+    {
+        return $this->imageLicense;
+    }
+
+    public function setImageLicense(?string $imageLicense): self
+    {
+        $this->imageLicense = $imageLicense;
 
         return $this;
     }

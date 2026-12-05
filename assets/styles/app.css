@@ -230,3 +230,47 @@ input[type="text"] {
 .muted { color: var(--muted); }
 .mt-1 { margin-top: 0.75rem; }
 .mt-2 { margin-top: 1.25rem; }
+
+/* Live votes table (FR-08) */
+.votes-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+.votes-table th,
+.votes-table td {
+  text-align: left;
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+}
+.votes-table thead th {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.tier-badge {
+  font-weight: 800;
+  min-width: 2rem;
+  display: inline-block;
+  text-align: center;
+}
+.tier-badge.S { background: var(--tier-s); color: #fff; }
+.tier-badge.A { background: var(--tier-a); }
+.tier-badge.B { background: var(--tier-b); }
+.tier-badge.C { background: var(--tier-c); }
+.tier-badge.D { background: var(--tier-d); color: #fff; }
+.image-credit {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 0.5rem 0 0;
+}
+.image-credit-badge {
+  font-size: 0.75rem;
+}
+@media (max-width: 480px) {
+  .votes-table th,
+  .votes-table td {
+    padding: 0.35rem 0.4rem;
+  }
+}
