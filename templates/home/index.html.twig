@@ -1,0 +1,34 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+<section class="hero">
+    <h1>{{ 'app.title'|trans }}</h1>
+    <p>{{ 'app.subtitle'|trans }}</p>
+</section>
+
+<div class="grid-2">
+    <section class="card">
+        <h2>{{ 'home.join_title'|trans }}</h2>
+        <form method="post" action="{{ path('app_party_join') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('join_party') }}">
+
+            <label for="code">{{ 'home.code_label'|trans }}</label>
+            <input id="code" name="code" type="text" maxlength="8" required value="{{ prefillCode }}" placeholder="{{ 'home.code_placeholder'|trans }}" autocomplete="off" style="text-transform: uppercase;">
+
+            <label for="nickname">{{ 'home.nickname_label'|trans }}</label>
+            <input id="nickname" name="nickname" type="text" maxlength="30" required placeholder="{{ 'home.nickname_placeholder'|trans }}" autocomplete="off">
+
+            <button class="btn btn-full" type="submit">{{ 'home.join_button'|trans }}</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2>{{ 'home.host_title'|trans }}</h2>
+        <p class="muted">{{ 'home.host_desc'|trans }}</p>
+        <form method="post" action="{{ path('app_party_create') }}" class="mt-2">
+            <input type="hidden" name="_token" value="{{ csrf_token('create_party') }}">
+            <button class="btn btn-secondary btn-full" type="submit">{{ 'home.create_button'|trans }}</button>
+        </form>
+    </section>
+</div>
+{% endblock %}

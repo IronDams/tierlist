@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'results.title'|trans }} — {{ party.code }}{% endblock %}
+
+{% block body %}
+<section class="hero">
+    <h1>{{ 'results.title'|trans }}</h1>
+    <p>{{ 'results.party_code'|trans }}: <strong>{{ party.code }}</strong></p>
+</section>
+
+<div class="tier-board">
+    {% for tier in tiers %}
+        <div class="tier-row">
+            <div class="tier-label {{ tier }}">{{ tier }}</div>
+            <div class="tier-items">
+                {% for item in board.tiers[tier] %}
+                    <a class="mini-card" href="{{ item.cartoon.genericUrl }}" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: none;">
+                        <img src="/{{ item.cartoon.imagePath }}" alt="{{ item.cartoon.title(app.request.locale) }}">
+                        <span>{{ item.cartoon.title(app.request.locale) }} ({{ item.average }})</span>
+                    </a>
+                {% endfor %}
+            </div>
+        </div>
+    {% endfor %}
+</div>
+
+{% if board.unranked|length > 0 %}
+    <section class="card mt-2">
+        <h3 style="margin-top: 0;">{{ 'results.unranked'|trans }}</h3>
+        <div class="pill-list">
+            {% for cartoon in board.unranked %}
+                <span class="pill">{{ cartoon.title(app.request.locale) }}</span>
+            {% endfor %}
+        </div>
+    </section>
+{% endif %}
+
+<div class="mt-2" style="text-align: center;">
+    <a class="btn" href="{{ path('app_home') }}">{{ 'results.new_party'|trans }}</a>
+</div>
+{% endblock %}

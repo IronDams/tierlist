@@ -1,0 +1,2 @@
+# Mise à jour — modèle
+Identifier la release actuelle et sauvegarder fichiers/base ; construire une nouvelle release dans un répertoire distinct ; vérifier commit, rapports et package ; configurer secrets hors document root ; exécuter migrations selon procédure validée ; basculer sans écraser l'ancienne release ; vérifier parcours et logs ; conserver l'ancienne release jusqu'à validation. Ne pas lancer de migration destructive sans restauration testée.

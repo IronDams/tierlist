@@ -1,0 +1,55 @@
+app:
+  title: "Tier List Party — Dessins Animés 1980–2000 (FR / RU)"
+  subtitle: "Classez ensemble les dessins animés cultes communs à la France et à la Russie, façon Kahoot !"
+  lang_fr: "FR"
+  lang_ru: "RU"
+  back_home: "Accueil"
+
+home:
+  join_title: "Rejoindre une partie"
+  code_label: "Code de la partie"
+  code_placeholder: "Ex: AB12CD"
+  nickname_label: "Pseudonyme"
+  nickname_placeholder: "Votre pseudo"
+  join_button: "Rejoindre"
+  host_title: "Animer une partie (Hôte)"
+  host_desc: "Créez une session, partagez le code et faites défiler les 25 dessins animés un par un."
+  create_button: "Créer une partie"
+
+host:
+  title: "Salon Hôte"
+  code_label: "Code à partager"
+  players_title: "Participants connectés"
+  no_players: "En attente de participants..."
+  start_button: "Lancer la partie"
+  reveal_button: "Clôturer le tour & calculer la moyenne"
+  next_button: "Dessin animé suivant"
+  finish_button: "Voir la Tier List finale"
+  votes_received: "Votes reçus"
+  round_progress: "Dessin animé"
+  waiting_hint: "Partagez le code ci-dessus avec vos amis pour qu'ils rejoignent la partie."
+
+play:
+  title: "Partie"
+  player_label: "Joueur"
+  waiting_title: "En attente de l'hôte..."
+  waiting_desc: "La partie va bientôt démarrer. Gardez cet écran ouvert !"
+  vote_prompt: "Quel rang mérite ce dessin animé ?"
+  voted_badge: "Vote enregistré"
+  open_generic: "Voir le générique / fiche"
+  round_closed: "Tour clôturé — Rang retenu :"
+  average_label: "Moyenne"
+  votes_label: "votes"
+  no_votes: "Aucun vote sur ce tour"
+
+results:
+  title: "Tier List Finale"
+  party_code: "Partie"
+  unranked: "Non classés (0 vote)"
+  new_party: "Nouvelle partie"
+
+error:
+  invalid_code: "Code de partie invalide."
+  invalid_nickname: "Veuillez saisir un pseudonyme (1 à 30 caractères)."
+  party_not_found: "Aucune partie trouvée avec ce code."
+  nickname_taken: "Ce pseudonyme est déjà utilisé dans cette partie."

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="{{ app.request.locale }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>{% block title %}{{ 'app.title'|trans }}{% endblock %}</title>
+        {% block stylesheets %}{% endblock %}
+        {% block javascripts %}
+            {% block importmap %}{{ importmap('app') }}{% endblock %}
+        {% endblock %}
+    </head>
+    <body>
+        <header class="topbar">
+            <a class="brand" href="{{ path('app_home') }}">🎬 TierList Party FR/RU</a>
+            <nav class="lang-switch" aria-label="Language">
+                <a class="lang-btn {{ app.request.locale == 'fr' ? 'active' : '' }}" href="{{ path('app_locale', {locale: 'fr'}) }}">{{ 'app.lang_fr'|trans }}</a>
+                <a class="lang-btn {{ app.request.locale == 'ru' ? 'active' : '' }}" href="{{ path('app_locale', {locale: 'ru'}) }}">{{ 'app.lang_ru'|trans }}</a>
+            </nav>
+        </header>
+        <main class="container">
+            {% for message in app.flashes('error') %}
+                <div class="alert" role="alert">{{ message }}</div>
+            {% endfor %}
+            {% block body %}{% endblock %}
+        </main>
+    </body>
+</html>

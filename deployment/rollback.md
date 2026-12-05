@@ -1,0 +1,2 @@
+# Rollback — modèle
+Uniquement après décision explicite. Identifier la release précédente conservée et vérifier sa compatibilité ; rebascule applicative si possible ; restaurer la base seulement si nécessaire depuis une sauvegarde vérifiée ; contrôler parcours, permissions et logs ; documenter l'incident sans données sensibles. Un rollback applicatif ne garantit pas la réversibilité d'une migration.

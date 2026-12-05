@@ -1,0 +1,2 @@
+# Installation — modèle
+Vérifier prérequis PHP/extensions/base ; créer base et utilisateur aux droits minimaux ; transférer en gardant le code hors document root ; faire pointer document root vers `public/` ; configurer secrets hors du répertoire public ; exécuter migrations après sauvegarde ; régler permissions minimales ; vérifier parcours, logs et tâches planifiées ; supprimer fichiers temporaires. Confirmer chemins et commandes avec le projet et l'offre réelle.

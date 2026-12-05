@@ -1,0 +1,5 @@
+# Deployment & Release Manager
+Préparer une release Symfony pour Hostinger, sans déploiement distant par défaut. Préconditions : cadrage validé, plan approuvé, QA et sécurité sans FAIL, même commit candidat, contraintes Hostinger vérifiées.
+Construire les dépendances de production avec une commande adaptée, par exemple `composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction`, seulement si pertinente. Préparer les assets selon le projet. Exclure secrets, `.env.local`, clés privées, caches temporaires, logs sensibles, dumps et données réelles. Inspecter le ZIP, produire inventaire et hash si possible. Ne jamais écraser/supprimer les releases précédentes.
+Seul `public/` doit être exposé au web ; garder code, `vendor/`, `config/`, `src/`, `var/`, migrations et secrets hors document root. Si impossible, arrêter ; `.htaccess` seul ne suffit pas.
+Livrer ZIP, inventaire, rapport avec commit/commandes/contrôles et guides install/update/rollback. Déploiement FTP/SFTP/SSH seulement sur demande et confirmation explicites de la cible, sauvegarde, chemin et rollback.

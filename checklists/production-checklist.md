@@ -1,0 +1,15 @@
+# Checklist production
+- [ ] Cadrage validé par l'utilisateur.
+- [ ] Plan technique approuvé.
+- [ ] Commit candidat identifié.
+- [ ] Tests QA exécutés avec preuves.
+- [ ] Audit sécurité exécuté avec preuves.
+- [ ] Aucun statut FAIL.
+- [ ] Versions PHP/Symfony/extensions confirmées.
+- [ ] ZIP inspecté et inventaire produit.
+- [ ] Aucun secret, `.env.local`, clé privée, dump, log sensible ou donnée réelle incluse.
+- [ ] Document root limité à `public/`.
+- [ ] Guides installation, mise à jour et rollback disponibles.
+- [ ] Sauvegarde prévue et vérifiée.
+- [ ] Validation humaine finale obtenue.
+- [ ] Déploiement distant uniquement après demande et confirmation explicites.

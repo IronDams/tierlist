@@ -1,0 +1,55 @@
+app:
+  title: "Tier List Party — Мультфильмы 1980–2000 (FR / RU)"
+  subtitle: "Оценивайте вместе культовые мультфильмы, известные во Франции и в России, в формате Kahoot!"
+  lang_fr: "FR"
+  lang_ru: "RU"
+  back_home: "Главная"
+
+home:
+  join_title: "Присоединиться к игре"
+  code_label: "Код игры"
+  code_placeholder: "Напр.: AB12CD"
+  nickname_label: "Никнейм"
+  nickname_placeholder: "Ваш ник"
+  join_button: "Войти"
+  host_title: "Создать игру (Ведущий)"
+  host_desc: "Создайте комнату, поделитесь кодом и показывайте 25 мультфильмов по очереди."
+  create_button: "Создать игру"
+
+host:
+  title: "Комната ведущего"
+  code_label: "Код для участников"
+  players_title: "Участники в комнате"
+  no_players: "Ожидание участников..."
+  start_button: "Начать игру"
+  reveal_button: "Завершить раунд и посчитать среднее"
+  next_button: "Следующий мультфильм"
+  finish_button: "Показать итоговый Tier List"
+  votes_received: "Получено голосов"
+  round_progress: "Мультфильм"
+  waiting_hint: "Поделитесь кодом выше с друзьями, чтобы они вошли в игру."
+
+play:
+  title: "Игра"
+  player_label: "Игрок"
+  waiting_title: "Ожидание ведущего..."
+  waiting_desc: "Игра скоро начнётся. Не закрывайте эту страницу!"
+  vote_prompt: "Какой ранг заслуживает этот мультфильм?"
+  voted_badge: "Голос учтён"
+  open_generic: "Открыть заставку / поиск"
+  round_closed: "Раунд завершён — Итоговый ранг:"
+  average_label: "Среднее"
+  votes_label: "голосов"
+  no_votes: "В этом раунде нет голосов"
+
+results:
+  title: "Итоговый Tier List"
+  party_code: "Игра"
+  unranked: "Без оценки (0 голосов)"
+  new_party: "Новая игра"
+
+error:
+  invalid_code: "Неверный код игры."
+  invalid_nickname: "Введите никнейм (от 1 до 30 символов)."
+  party_not_found: "Игра с таким кодом не найдена."
+  nickname_taken: "Этот никнейм уже занят в данной игре."
