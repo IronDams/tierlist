@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\EventSubscriber;
 
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
@@ -17,17 +18,30 @@ use Symfony\Component\HttpKernel\KernelEvents;
  */
 final class CspSubscriber implements EventSubscriberInterface
 {
-    public const POLICY = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src https://www.youtube-nocookie.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
+    public const POLICY = "default-src 'self'; script-src 'self' 'nonce-%s'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src https://www.youtube-nocookie.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
 
     public static function getSubscribedEvents(): array
     {
         return [
+            KernelEvents::REQUEST => [['onKernelRequest', 0]],
             KernelEvents::RESPONSE => [['onKernelResponse', 0]],
         ];
     }
 
+    public function onKernelRequest(RequestEvent $event): void
+    {
+        if ($event->isMainRequest()) {
+            $event->getRequest()->attributes->set('_csp_nonce', base64_encode(random_bytes(18)));
+        }
+    }
+
     public function onKernelResponse(ResponseEvent $event): void
     {
-        $event->getResponse()->headers->set('Content-Security-Policy', self::POLICY);
+        $nonce = $event->getRequest()->attributes->get('_csp_nonce');
+        if (!is_string($nonce)) {
+            $nonce = base64_encode(random_bytes(18));
+        }
+
+        $event->getResponse()->headers->set('Content-Security-Policy', sprintf(self::POLICY, $nonce));
     }
 }

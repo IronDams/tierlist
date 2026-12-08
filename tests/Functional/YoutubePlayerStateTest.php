@@ -108,6 +108,7 @@ final class YoutubePlayerStateTest extends WebTestCase
         $csp = (string) $response->headers->get(self::CSP_HEADER);
         self::assertStringContainsString("frame-src https://www.youtube-nocookie.com", $csp);
         self::assertStringContainsString("script-src 'self'", $csp);
+        self::assertMatchesRegularExpression("/script-src 'self' 'nonce-[A-Za-z0-9+\\/]+=*'/", $csp);
         self::assertStringContainsString("style-src 'self' 'unsafe-inline'", $csp);
         self::assertStringContainsString("frame-ancestors 'self'", $csp);
         self::assertStringContainsString("base-uri 'self'", $csp);
@@ -151,6 +152,14 @@ final class YoutubePlayerStateTest extends WebTestCase
         $client->request('GET', '/host/' . $code);
         self::assertResponseIsSuccessful();
         self::assertTrue($client->getResponse()->headers->has(self::CSP_HEADER));
+        $pageNonce = [];
+        self::assertSame(
+            1,
+            preg_match('/<script type="importmap" nonce="([^"]+)">/', (string) $client->getResponse()->getContent(), $pageNonce),
+        );
+        self::assertStringContainsString("'nonce-" . $pageNonce[1] . "'", (string) $client->getResponse()->headers->get(self::CSP_HEADER));
+        self::assertStringNotContainsString('data:application/javascript,', (string) $client->getResponse()->getContent());
+        self::assertMatchesRegularExpression('#<link rel="stylesheet" href="/assets/styles/app-[^"]+\.css">#', (string) $client->getResponse()->getContent());
         $this->restoreCookies($client, []);
         $client->request('GET', '/play/' . $code);
         self::assertTrue($client->getResponse()->isRedirect('/?code=' . $code));
