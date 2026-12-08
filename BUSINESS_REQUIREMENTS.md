@@ -1,13 +1,13 @@
-# Business Requirements — Tier List Dessins Animés (1980–2000, France & Russie) en mode Party
+# Business Requirements — Tier List Dessins Animés (1990–2009, France & Russie) en mode Party
 
 **Statut** : `VALIDATED_BY_USER`
 **Rôle** : Business Analyst  
-**Date** : 2026-12-05 (mise à jour : ajout de la fonctionnalité lecteur YouTube demandée par l'utilisateur)
+**Date** : 2026-12-08 (remplacement des œuvres des années 1980, validé par l'utilisateur)
 
 ---
 
-## 1. Contexte et objectifs (Faits)
-- Créer une application web de **tier list** portant sur les **dessins animés des années 1980 à 2000** connus en commun en **France et en Russie**.
+## 1. Contexte et objectifs (faits et proposition)
+- Objectif proposé pour cette évolution, à valider : créer une application web de **tier list** portant sur des **dessins animés sortis entre 1990 et 2009** et connus en commun en **France et en Russie**.
 - Proposer un **mode party à plusieurs** piloté par l'hôte (façon Kahoot) : les dessins animés défilent un par un et les participants votent en direct.
 - Permettre la **connexion à une partie via un code** (comme sur Kahoot) accompagné d'un **pseudonyme**.
 - Proposer une **interface bilingue (Français / Russe)**.
@@ -35,7 +35,7 @@
 - Affichage pour chaque œuvre : **vignette/image**, **titre** (FR/RU) et **lien générique** (ex. lien externe d'information ou générique).
 - **Lecteur vidéo YouTube intégré (nouveau)** : pour chaque dessin animé, possibilité d'afficher un **lecteur YouTube officiel intégré** jouant une vidéo pertinente de **générique / générique de fin (opening/credits)** associée à l'œuvre, **sans lecture automatique** (la lecture est déclenchée par l'utilisateur), **sans téléchargement ni stockage** de miniatures ou de fichiers vidéo YouTube, et en utilisant si possible l'**intégration YouTube à confidentialité améliorée** (`youtube-nocookie.com`), dans le respect des conditions d'utilisation de YouTube. Pour les œuvres sans vidéo clairement pertinente et utilisable identifiée, ou dont l'intégration est **indisponible/bloquée**, le **lien générique / placeholder existant** est conservé comme solution de repli (fallback), et l'**état de la source vidéo est enregistré œuvre par œuvre** (cf. `FR-10`, `BR-08`).
 - **Images (dessins animés)** : utilisation d'images de dessins animés **réelles uniquement si une licence vérifiable autorise leur redistribution** ; sinon, affichage de l'**image placeholder existante**. Traçabilité de la **source** et de la **licence** de chaque image.
-- Catalogue prédéfini de dessins animés 1980–2000 communs France / Russie (liste proposée en §11 à valider).
+- Catalogue prédéfini de **25** dessins animés sortis entre 1990 et 2009, connus en commun en France et en Russie (proposition en §11 à valider).
 
 ### Exclusions
 - Collecte ou stockage de données sensibles (mots de passe, emails, données bancaires, données personnelles identifiantes).
@@ -71,6 +71,7 @@
   - L'intégration utilise, si cela est faisable et conforme aux **conditions d'utilisation de YouTube**, le domaine à **confidentialité améliorée** (`youtube-nocookie.com`) plutôt que `youtube.com`.
   - Pour chaque œuvre, l'**état de la source vidéo est enregistré** : `vidéo_identifiée` (vidéo clairement pertinente et intégrable trouvée), `vidéo_non_identifiée` (aucune vidéo clairement pertinente et utilisable identifiée) ou `intégration_bloquée` (vidéo pertinente existe mais l'intégration/le lecteur est indisponible ou bloqué par le propriétaire des droits).
   - Lorsqu'aucune vidéo pertinente n'est identifiée ou que l'intégration est bloquée, l'application conserve le **lien générique / placeholder existant** comme affichage de repli ; le lecteur intégré n'est simplement pas affiché pour cette œuvre. *(Il n'est pas établi à ce stade qu'une vidéo YouTube valide et intégrable existe pour chacune des 25 œuvres — cf. §10.)*
+- **`FR-11`** : Le catalogue doit contenir exactement **25 œuvres**, dont l'année de première diffusion originale est comprise entre **1990 et 2009 inclus**. Chaque œuvre doit être connue en France et en Russie ; les titres FR/RU et l'année sont ceux de la liste validée au §11.
 
 ---
 
@@ -84,7 +85,7 @@
 ---
 
 ## 7. Règles métier (`BR-*`)
-- **`BR-01`** : Les œuvres du catalogue sont des dessins animés de la période **1980–2000** connus en commun en **France et en Russie**.
+- **`BR-01`** : Les 25 œuvres du catalogue sont des dessins animés de la période **1990–2009 incluse**, connus en commun en **France et en Russie**. L'année indiquée est l'année de première diffusion originale.
 - **`BR-02`** : L'accès à une partie requiert uniquement un **code de session** et un **pseudonyme** (non vide, sans unicité globale imposée hors session).
 - **`BR-03`** : Les rangs disponibles sont **`S`, `A`, `B`, `C`, `D`**.
 - **`BR-04`** : Le rang retenu à l'issue d'un tour est déterminé par la **moyenne des votes** (correspondance numérique standard : ex. `S=5, A=4, B=3, C=2, D=1`, arrondie à l'entier le plus proche pour déterminer le tier). *(Hypothèse d'échelle numérique à confirmer lors de la validation).*
@@ -116,6 +117,7 @@
 - Pour chaque œuvre : si une image réelle est affichée, sa source et sa licence (autorisant la redistribution) sont documentées ; sinon l'image placeholder existante est affichée.
 - **Lecteur YouTube (nouveau)** : pour une œuvre dont l'état de source vidéo est `vidéo_identifiée`, la fiche affiche un lecteur YouTube intégré (de préférence via `youtube-nocookie.com`) ; **aucune lecture ne démarre automatiquement** — la vidéo ne se lance que si l'utilisateur clique sur lecture ; aucun fichier vidéo ni miniature YouTube n'est téléchargé ou stocké par l'application. Pour une œuvre en `vidéo_non_identifiée` ou `intégration_bloquée`, la fiche affiche le lien générique / placeholder existant à la place du lecteur, et l'état de la source vidéo est enregistré.
 - La tier list finale complète est affichée en fin de partie.
+- Le catalogue validé comprend exactement 25 œuvres, toutes sorties entre 1990 et 2009 inclus ; aucune œuvre sortie dans les années 1980 ne reste dans la liste.
 
 ---
 
@@ -126,6 +128,7 @@
 - Les liens génériques sont des URLs externes (ex. YouTube / fiche encyclopédique) ouvertes dans un nouvel onglet, sans hébergement de fichiers vidéo dans l'application.
 - Une **image placeholder existante** est disponible et peut être utilisée pour toute œuvre sans image réelle sous licence redistribuable.
 - Le lecteur YouTube officiel (iframe d'intégration) permet l'affichage des vidéos sans téléchargement ni stockage de fichiers ; l'utilisation du domaine `youtube-nocookie.com` est faisable et conforme aux conditions d'utilisation de YouTube (à confirmer lors du Technical Planning, cf. `FR-10`).
+- Pour cette proposition, le nombre actuel de **25 œuvres** est conservé ; seules les dix œuvres datées des années 1980 sont remplacées. Les nouvelles œuvres proposées couvrent les années 1990 et 2000.
 
 ### Limitation imagère (constat explicite)
 - **Aucune source d'image ni licence n'a encore été vérifiée** pour les 25 œuvres du catalogue (§11). **Il n'est pas établi que les 25 visuels réels sont disponibles** sous une licence autorisant la redistribution.
@@ -150,35 +153,37 @@
 
 ---
 
-## 11. Proposition de catalogue à valider (25 dessins animés, 1980–2000, France & Russie)
+## 11. Proposition de catalogue à valider (25 dessins animés, 1990–2009, France & Russie)
+
+Le périmètre validé est le remplacement des dix œuvres sorties dans les années 1980, en conservant les quinze œuvres déjà datées de 1990 ou après. L'utilisateur a validé le nombre de 25 œuvres, la période 1990–2009 incluse et les dix remplaçantes ci-dessous le 2026-12-08. La date de première diffusion originale et la présence/notoriété dans les deux pays restent à vérifier à partir de sources avant implémentation.
 
 | # | Titre FR | Titre RU | Année |
 |---|---|---|---|
-| 1 | Les Aventures de Tom Sawyer | Приключения Тома Сойера | 1980 |
-| 2 | Les Schtroumpfs | Смурфики | 1981 |
-| 3 | Inspecteur Gadget | Инспектор Гаджет | 1983 |
-| 4 | Les Bisounours | Заботливые мишки | 1985 |
-| 5 | Les Gummi | Приключения мишек Гамми | 1985 |
-| 6 | Il était une fois... la Vie | Жил-был человек / Жизнь (Жил-был... жизнь) | 1987 |
-| 7 | La Bande à Picsou | Утиные истории | 1987 |
-| 8 | Tortues Ninja | Черепашки-ниндзя | 1987 |
-| 9 | Les Nouvelles Aventures de Winnie l'ourson | Новые приключения Винни-Пуха | 1988 |
-| 10 | Tic et Tac, les rangers du risque | Чип и Дейл спешат на помощь | 1989 |
-| 11 | Super Baloo | Чудеса на виражах | 1990 |
-| 12 | Myster Mask | Чёрный Плащ | 1991 |
-| 13 | Les Aventures de Tintin | Приключения Тинтина | 1991 |
-| 14 | Batman (la série animée) | Бэтмен | 1992 |
-| 15 | Sailor Moon | Сейлор Мун | 1992 |
-| 16 | Animaniacs | Озорные анимашки | 1993 |
-| 17 | Spider-Man (l'homme-araignée) | Человек-паук | 1994 |
-| 18 | Timon et Pumbaa | Тимон и Пумба | 1995 |
-| 19 | Minus et Cortex | Пинки и Брейн | 1995 |
-| 20 | Le Laboratoire de Dexter | Лаборатория Декстера | 1996 |
-| 21 | Pokémon | Покемон | 1997 |
-| 22 | Les Supers Nanas | Суперкрошки | 1998 |
-| 23 | Oggy et les Cafards | Огги и тараканы | 1998 |
-| 24 | Bob l'éponge | Губка Боб Квадратные Штаны | 1999 |
-| 25 | Les Aventures de Jackie Chan | Приключения Джеки Чана | 2000 |
+| 1 | Super Baloo | Чудеса на виражах | 1990 |
+| 2 | Myster Mask | Чёрный Плащ | 1991 |
+| 3 | Les Aventures de Tintin | Приключения Тинтина | 1991 |
+| 4 | Les Razmoket | Ох уж эти детки! | 1991 |
+| 5 | Batman (la série animée) | Бэтмен | 1992 |
+| 6 | Sailor Moon | Сейлор Мун | 1992 |
+| 7 | Animaniacs | Озорные анимашки | 1993 |
+| 8 | Le Bus magique | Волшебный школьный автобус | 1994 |
+| 9 | Spider-Man (l'homme-araignée) | Человек-паук | 1994 |
+| 10 | Timon et Pumbaa | Тимон и Пумба | 1995 |
+| 11 | Minus et Cortex | Пинки и Брейн | 1995 |
+| 12 | Le Laboratoire de Dexter | Лаборатория Декстера | 1996 |
+| 13 | Hé Arnold! | Эй, Арнольд! | 1996 |
+| 14 | Pokémon | Покемон | 1997 |
+| 15 | Les Supers Nanas | Суперкрошки | 1998 |
+| 16 | Oggy et les Cafards | Огги и тараканы | 1998 |
+| 17 | Digimon Adventure | Дигимон | 1999 |
+| 18 | Futurama | Футурама | 1999 |
+| 19 | Bob l'éponge | Губка Боб Квадратные Штаны | 1999 |
+| 20 | Les Aventures de Jackie Chan | Приключения Джеки Чана | 2000 |
+| 21 | Totally Spies! | Тотали Спайс | 2001 |
+| 22 | Kim Possible | Ким Пять-с-плюсом | 2002 |
+| 23 | Code Lyoko | Код Лиоко | 2003 |
+| 24 | Winx Club | Клуб Винкс | 2004 |
+| 25 | Avatar, le dernier maître de l'air | Аватар: Легенда об Аанге | 2005 |
 
 *(Note : la liste ci-dessus est une proposition initiale à valider, modifier ou compléter par l'utilisateur).*
 
@@ -213,3 +218,26 @@ Clarifications déjà apportées pour cette mise à jour :
 6. **Aucune implémentation ni plan technique n'a été réalisé** : passage au Technical Planning uniquement après validation explicite de ce document par l'utilisateur.
 
 > Prochaine étape : validation explicite de l'utilisateur de ce document (statut `READY_FOR_USER_VALIDATION`), puis Technical Planning. Aucun développement ni plan technique avant cette validation.
+
+## 15. Modification proposée du catalogue (2026-12-08)
+
+La demande est de remplacer les dessins animés des années 1980 par des dessins animés des années 1990 ou 2000. Cette proposition conserve 25 entrées, remplace les dix titres de 1980–1989 et ne modifie pas les quinze titres déjà sortis à partir de 1990. Le périmètre proposé est 1990–2009 inclus, avec ordre chronologique dans la liste du §11.
+
+| Titre des années 1980 retiré | Remplaçant proposé |
+|---|---|
+| Les Aventures de Tom Sawyer (1980) | Les Razmoket (1991) |
+| Les Schtroumpfs (1981) | Le Bus magique (1994) |
+| Inspecteur Gadget (1983) | Hé Arnold! (1996) |
+| Les Bisounours (1985) | Digimon Adventure (1999) |
+| Les Gummi (1985) | Futurama (1999) |
+| Il était une fois... la Vie (1987) | Totally Spies! (2001) |
+| La Bande à Picsou (1987) | Kim Possible (2002) |
+| Tortues Ninja (1987) | Code Lyoko (2003) |
+| Les Nouvelles Aventures de Winnie l'ourson (1988) | Winx Club (2004) |
+| Tic et Tac, les rangers du risque (1989) | Avatar, le dernier maître de l'air (2005) |
+
+### Décisions à valider
+
+Validation utilisateur reçue le 2026-12-08 : l'utilisateur approuve le cadrage, le maintien de 25 œuvres, la plage 1990–2009 incluse et les dix titres remplaçants proposés. Les vérifications de sources sur les années et la disponibilité/notoriété dans les deux pays restent requises avant implémentation.
+
+**Statut :** `VALIDATED_BY_USER`. Cette mise à jour est un cadrage métier uniquement ; aucun développement, changement de seed ou migration n'est autorisé avant approbation explicite du plan technique.

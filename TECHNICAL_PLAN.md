@@ -1,10 +1,10 @@
-# Technical Plan — Tier List Dessins Animés (1980–2000, FR/RU) en mode Party
+# Technical Plan — Tier List Dessins Animés (1990–2009, FR/RU) en mode Party
 
-**Statut** : `APPROVED_BY_USER`
+**Statut courant** : `APPROVED_BY_USER` (révision 5 — delta catalogue, 2026-12-08)
 **Rôle** : Technical Planning
-**Date** : 2026-12-05 (révision 4 — delta lecteur YouTube `FR-10`)
-**Référence cadrage** : [BUSINESS_REQUIREMENTS.md](BUSINESS_REQUIREMENTS.md) (`VALIDATED_BY_USER`, 2026-12-05, mise à jour incluant `FR-10` lecteur YouTube, `BR-08`, `NFR-05` — validation explicite de l'utilisateur)
-**Commit de référence** : `94b337f795a6512fec314465e32b7eac4189e505` (implémentation `TECH-001..TECH-012`)
+**Date** : 2026-12-08 (révision 5 — remplacement du catalogue)
+**Référence cadrage** : [BUSINESS_REQUIREMENTS.md](BUSINESS_REQUIREMENTS.md) (`VALIDATED_BY_USER`, 2026-12-08 pour `FR-11`/`BR-01` et la nouvelle liste)
+**Commit de référence** : `01cb79654d6fb0a6047b54825b92345ea90d2a99` (HEAD observé ; le worktree contient aussi des modifications locales non commitées)
 
 > **Plan révision 4 approuvé explicitement par l'utilisateur le 2026-12-05.**
 > Révision **incrémentale** sur l'application réellement implémentée : **aucune réinitialisation**, aucune replanification du périmètre déjà livré.
@@ -12,6 +12,8 @@
 > - Révision 3 (`APPROVED_BY_USER`, 2026-12-05) couvrait uniquement le delta `TECH-008`→`TECH-012` sur le commit `c377fee` ; **cette approbation est consommée** : `TECH-008..012` sont implémentés et commités (`94b337f`). Elle **ne couvre pas** la fonctionnalité lecteur YouTube.
 > - `BUSINESS_REQUIREMENTS.md` a depuis été mis à jour (`FR-10`, `BR-08`, `NFR-05`) et **explicitement validé** par l'utilisateur (2026-12-05) : le précondition du rôle Technical Planning est rempli.
 > - La présente révision 4 planifie **uniquement le delta lecteur YouTube** ; son approbation autorise le développement de `TECH-013`→`TECH-018`.
+>
+> **Révision 5 — seule section §13 et suivantes sont à jour pour le changement de catalogue.** Elle planifie uniquement le cadrage validé le 2026-12-08 (`FR-11`, `BR-01`) et n'autorise aucun développement avant approbation explicite. Les sections antérieures sont conservées comme historique de la révision 4.
 
 ---
 
@@ -172,3 +174,50 @@ Fichiers **explicitement non modifiés** : `migrations/Version20261204221227.php
 5. **Aucune vérification vidéo ni image n'est effectuée pendant la planification** ; l'identification œuvre par œuvre est une tâche d'implémentation (`TECH-017`, avec le même régime de preuve que `TECH-011`).
 
 Ces hypothèses et décisions sont confirmées par l'approbation explicite de la révision 4.
+
+---
+
+## 13. Révision 5 — état initial et portée du delta catalogue
+
+- **Cadrage approuvé** : remplacer les dix titres 1980–1989, conserver 25 œuvres au catalogue actif et utiliser l'année de première diffusion originale entre 1990 et 2009 inclus. La liste approuvée est dans `BUSINESS_REQUIREMENTS.md` §11 ; les preuves de dates et de présence en France/Russie restent à établir avant implémentation.
+- **État du code** : `CartoonCatalogSeeder::catalogData()` définit les 25 entrées et `seed()` insère/met à jour par slug mais ne retire ni ne désactive les entrées absentes. `SeedCartoonsCommand` décrit encore la période 1980–2000.
+- **Dépendance comportementale** : `CartoonRepository::findAllOrdered()` est utilisé par `PartyHostController`, `PartyPlayController` et plusieurs actions de `PartyApiController`. `PartySession` ne mémorise qu'un index global (`currentCartoonIndex`), tandis que `Vote` référence directement `Cartoon` avec suppression en cascade. Une simple suppression des dix anciennes lignes ferait perdre des votes ; ajouter dix nouveaux slugs sans filtrage porterait le catalogue à 35.
+- **Données liées** : les manifestes `docs/IMAGE_PROVENANCE.md` et `docs/VIDEO_SOURCES.md` décrivent 25 entrées historiques ; les visuels restent des placeholders et les sources vidéo non évaluées. Les œuvres historiques et leurs SVG doivent rester disponibles aux parties déjà créées.
+- **Migrations connues** : `Version20261204221227`, `Version20261205134000`, `Version20261205153000`; SQLite local, Symfony 7.4.25 et PHP 8.3.28 observés. Aucune migration appliquée ne sera modifiée.
+- **Worktree** : `HEAD` est `01cb796...`; des modifications locales non commitées existent, notamment la correction CSP/ImportMap de l'essai local, la configuration de session locale, les rapports et `public/dev-router.php`. Le développement devra les préserver ; le routeur de développement et les rapports locaux ne doivent pas entrer dans le ZIP.
+
+## 14. Approche technique proposée
+
+- **Catalogue courant et historique séparés sans suppression** : ajouter à `Cartoon` un booléen `isInCurrentCatalog` (vrai pour les entrées actives, faux pour les dix œuvres retirées) et à `PartySession` un instantané JSON ordonné des identifiants `Cartoon` qui composent sa partie.
+- **Compatibilité des parties existantes** : la nouvelle migration ajoute les colonnes puis remplit l'instantané de chaque partie existante avec les 25 identifiants ordonnés avant toute exécution du nouveau seed. Les dix anciennes lignes et leurs SVG ne sont pas supprimés ; leurs votes et les résultats des parties historiques restent reliés aux mêmes identifiants.
+- **Nouvelles parties** : à la création, la partie reçoit la liste des 25 identifiants actifs. Les écrans, l'API d'état, le vote, l'avancement des tours et les résultats résolvent les dessins animés depuis cet instantané, jamais depuis un catalogue global mutable. Un snapshot manquant ou invalide doit produire une erreur explicite, sans fallback silencieux vers toutes les lignes.
+- **Seed idempotent** : les quinze œuvres conservées gardent leurs identifiants ; les dix remplaçantes ont des slugs distincts. Chaque seed synchronise les entrées actives, marque les anciennes entrées absentes comme inactives sans les effacer, et garantit exactement 25 entrées actives après deux exécutions. Les nouvelles œuvres démarrent avec placeholder SVG, provenance d'image nulle et statut vidéo `NULL`.
+- **Pas de nouvelle dépendance**. Aucun changement de vote, d'autorisation par token, de calcul des tiers, de YouTube ou de règle de licence d'image.
+
+## 15. Fichiers et tâches incrémentales
+
+| ID | Travail | Zones concernées | Critères de fin |
+|---|---|---|---|
+| `TECH-019` | Vérifier les dix nouvelles entrées avant codage : année de première diffusion, titre FR/RU et preuve de diffusion/disponibilité ou notoriété dans les deux pays. | Sources de diffuseurs/archives fiables ; nouveau `docs/CATALOG_SOURCES.md` | Une source datée par fait utile ; toute entrée non vérifiable bloque et revient à l'utilisateur pour remplacement. |
+| `TECH-020` | Migration additive et portable : `cartoon.is_in_current_catalog`, `party_session.catalog_snapshot` JSON ; backfill des parties existantes avec les IDs/ordre actuels. | nouvelle migration `Version20261208*`, `Cartoon.php`, `PartySession.php` | `schema:validate`, migration up/down SQLite testés ; aucun cartoon/vote/partie supprimé ; snapshot existant identique à l'ancien ordre. |
+| `TECH-021` | Réconcilier le seed avec la liste approuvée et produire les placeholders des dix nouvelles œuvres. | `CartoonCatalogSeeder.php`, `SeedCartoonsCommand.php`, `CartoonRepository.php`, SVG | Deux seeds consécutifs donnent exactement 25 actifs, aucune duplication, aucun titre actif des années 80 ; 10 historiques restent inactifs et référencés. |
+| `TECH-022` | Faire utiliser l'instantané de session par l'hôte, les joueurs, l'API, le vote et les résultats. | `PartyHostController.php`, `PartyPlayController.php`, `PartyApiController.php`, service/repository d'instantané | Parties historiques inchangées ; nouvelles parties voient uniquement les 25 titres approuvés ; vote et résultats restent associés au bon Cartoon. |
+| `TECH-023` | Mettre à jour la traçabilité du catalogue et les tests. | `docs/CATALOG_SOURCES.md`, `IMAGE_PROVENANCE.md`, `VIDEO_SOURCES.md`, PHPUnit | Les 25 entrées actives sont documentées ; 10 anciennes entrées sont marquées historiques ; nouveaux placeholders et sources vidéo non évaluées sont explicites. |
+| `TECH-024` | Préparer les preuves pour les gates et le paquetage. | `deployment/update.md`, `deployment/rollback.md`, rapports QA/Sécurité | Procédure de sauvegarde/restauration claire ; même commit candidat contrôlé par QA et Security ; ZIP sûr sans secrets/données réelles, sans `dev-router.php`, sans écraser d'anciennes releases. |
+
+## 16. Tests, sécurité et rollback requis
+
+- **Tests ciblés** : unité du catalogue (25 éléments, années 1990–2009, slugs uniques) ; seed deux fois ; migration qui backfill une partie/vote historique ; parcours complet FR/RU pour une nouvelle partie ; vote, clôture et résultats ; aucune œuvre 1980s dans la nouvelle partie ; ancienne partie conserve les 25 anciens identifiants et résultats.
+- **Non-régression** : suite PHPUnit complète, validations PHP/Twig, migrations SQLite et compatibilité MariaDB visée par la procédure de release. Ne pas déclarer un test MariaDB exécuté si aucune instance disponible.
+- **Security Auditor** : confirmer que l'instantané ne contient que des identifiants d'œuvres (pas de jetons/secrets), que les lignes historiques ne sont pas supprimées en cascade, que l'API reste protégée par token et `no-store`, et que les contenus de titres restent échappés. Vérifier également l'isolation du document root et le contenu du ZIP.
+- **Rollback** : sauvegarde vérifiée de la base avant migration. La migration `down()` est testée avant le seed et reste additive/réversible. Après le seed, un retour arrière restaure la sauvegarde complète (la migration `down()` seule laisserait les nouvelles lignes et ne suffit pas). Après création de parties/votes sur le nouveau catalogue, ne pas effacer ces lignes ni exécuter un rollback destructeur : restaurer une sauvegarde contrôlée ou corriger en avant. Préserver le ZIP précédent et ne jamais écraser une release.
+- **Hébergement** : seul `public/` exposé ; `src/`, `config/`, `vendor/`, `var/`, migrations et secrets restent hors document root. Aucun déploiement n'est inclus dans cette tâche.
+
+## 17. Décisions et statut de révision 5
+
+1. **Cadrage** : validé par l'utilisateur le 2026-12-08 (`BUSINESS_REQUIREMENTS.md`).
+2. **Catalogue actif à 25 / années 1990–2009** : validé. La vérification factuelle des dix remplaçantes reste une porte d'entrée bloquante avant développement.
+3. **Parties historiques** : proposition technique de les préserver via instantanés ; l'approbation du présent plan confirme cette stratégie.
+4. **Agent Technical Planning dédié** : aucun bot spécialisé n'est configuré dans Orca ; ce delta de plan est donc préparé manuellement à partir de `agents/technical-planning.md`. Le bot de développement configuré et les agents QA/Security devront être identifiés par Orca avant leur étape.
+
+**Statut courant : `APPROVED_BY_USER`** (validation explicite reçue le 2026-12-08). Le développement est autorisé sous réserve de réussir `TECH-019` avant toute modification du code ; aucun autre changement de périmètre n'est autorisé.
