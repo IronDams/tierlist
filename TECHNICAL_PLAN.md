@@ -1,8 +1,8 @@
 # Technical Plan — Tier List Dessins Animés (1990–2009, FR/RU) en mode Party
 
-**Statut courant** : `APPROVED_BY_USER` (révision 8 — sources TECH-019 non bloquantes, 2026-12-09)
+**Statut courant** : `APPROVED_BY_USER` (révision 9 — portabilité MariaDB avant déploiement, 2026-12-09)
 **Rôle** : Technical Planning
-**Date** : 2026-12-09 (révision 8 — décision de ne pas attendre les sources)
+**Date** : 2026-12-09 (révision 9 — correction de la chaîne de migrations)
 **Référence cadrage** : [BUSINESS_REQUIREMENTS.md](BUSINESS_REQUIREMENTS.md) (`VALIDATED_BY_USER` pour le périmètre provisoire et la dérogation au blocage des sources)
 **Commit de référence** : `ccd6118` (HEAD observé lors de la préparation de la révision 7 ; cadrage local non commité)
 
@@ -17,6 +17,7 @@
 > **Révision 6 — §18** planifie uniquement le chargement à la demande des miniatures YouTube. La révision 5 reste approuvée ; la présente révision n'autorise aucun développement avant approbation explicite.
 > **Révision 7 — §19** étend le delta catalogue de dix à onze remplacements en retirant aussi Super Baloo et en proposant Beyblade. Elle a été approuvée le 2026-12-09 ; son gate `TECH-019` était initialement bloquant.
 > **Révision 8 — §20** consigne la décision utilisateur du 2026-12-09 de ne pas attendre les sources de `TECH-019` pour l'implémentation. `TECH-019` se poursuit sans bloquer le développement ; les données non vérifiées restent signalées comme telles.
+> **Révision 9 — §21** corrige la portabilité des migrations avant le premier déploiement MariaDB. L'utilisateur confirme que cette chaîne n'a jamais été exécutée sur MariaDB et autorise une instance locale temporaire pour les tests. Les bases existantes qui ont déjà enregistré une version de migration ne rejouent pas son `up()`.
 
 ---
 
@@ -309,3 +310,16 @@ Ces hypothèses et décisions sont confirmées par l'approbation explicite de la
 - **Aucune autre dérogation** : le catalogue actif reste à 25 œuvres (1990–2009), les onze œuvres retirées et leurs votes restent historiques, les instantanés de parties et le rollback non destructif restent requis. QA et Security examinent le même commit candidat après l'implémentation.
 
 **Statut de la révision 8 : `APPROVED_BY_USER`**, sur instruction explicite de ne pas attendre les sources de `TECH-019` pour poursuivre. La recherche de sources continue séparément et n'est pas une dépendance au code.
+
+---
+
+## 21. Révision 9 — portabilité de la chaîne MariaDB
+
+- **Décision utilisateur (2026-12-09)** : corriger et tester toute la chaîne sur une instance MariaDB ; l'utilisateur confirme qu'aucune de ces migrations n'a été exécutée sur MariaDB et autorise une instance MariaDB locale temporaire.
+- **Correction** : reconstruire le schéma initial avec les types/contraintes de l'API Schéma Doctrine, créer les tables parentes avant leurs dépendances et rendre le rollback de provenance portable (suppression des colonnes plutôt que reconstruction SQLite de la table).
+- **Compatibilité existante** : une base qui a déjà enregistré ces identifiants de migration ne rejoue pas leur méthode `up()`. Vérifier les versions et le schéma d'une base existante avant mise à jour ; ne jamais considérer la correction de source comme une migration de réparation de données.
+- **Gate** : exécuter une installation vide `migrations:migrate`, valider le schéma Doctrine, exécuter la commande de seed et contrôler les tables, index, clés étrangères et 25 œuvres sur MariaDB, puis vérifier les `down()` sur la seule base jetable.
+- **Résultat réel** : MariaDB `11.8.9-MariaDB` temporaire, liée à `127.0.0.1`; quatre migrations `up` et `down` validées, schéma Doctrine synchronisé, seed répété à 25 œuvres actives, et backfill confirmé avec `JSON_LENGTH(catalog_snapshot_ids)=25`.
+- **Limite** : l'instance locale utilise bien la version cible `11.8.9-MariaDB`, mais les accès, permissions, sauvegardes et contraintes de l'hébergement Hostinger restent à vérifier séparément.
+
+**Statut de la révision 9 : approuvée par la demande explicite de correction et de test sur MariaDB.**

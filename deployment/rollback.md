@@ -4,7 +4,7 @@ Uniquement après décision explicite. Identifier la release précédente conser
 ## Migration `Version20261205134000` (colonnes `image_source_url` / `image_license`)
 Migration additive et réversible. Annulation ciblée possible sans restauration de sauvegarde :
 `php bin/console doctrine:migrations:execute "DoctrineMigrations\Version20261205134000" --down`
-(cette commande retire les deux colonnes nullable de `cartoon` sans toucher aux votes ni aux parties ; les 25 enregistrements du catalogue sont conservés). Ne jamais réexécuter ni modifier `Version20261204221227`.
+(cette commande retire les deux colonnes nullable de `cartoon` sans toucher aux votes ni aux parties ; les 25 enregistrements du catalogue sont conservés). Ne jamais exécuter la migration initiale `Version20261204221227` en `down` sur une base contenant des données.
 
 ## Migration `Version20261205153000` (colonnes `youtube_video_id` / `youtube_video_status`, révision 4)
 Migration additive et réversible, écrite via l'API Schéma Doctrine. Annulation ciblée possible sans restauration de sauvegarde :
