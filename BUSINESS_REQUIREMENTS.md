@@ -1,13 +1,13 @@
 # Business Requirements — Tier List Dessins Animés (1990–2009, France & Russie) en mode Party
 
-**Statut** : `VALIDATED_BY_USER`
+**Statut** : `VALIDATED_BY_USER` (périmètre du catalogue confirmé provisoirement ; vérification des candidats encore bloquante)
 **Rôle** : Business Analyst  
-**Date** : 2026-12-08 (catalogue 1990–2009 et affichage contrôlé des miniatures YouTube validés par l'utilisateur)
+**Date** : 2026-12-09 (périmètre provisoire du catalogue confirmé ; preuves de diffusion encore requises)
 
 ---
 
 ## 1. Contexte et objectifs (faits et proposition)
-- Objectif proposé pour cette évolution, à valider : créer une application web de **tier list** portant sur des **dessins animés sortis entre 1990 et 2009** et connus en commun en **France et en Russie**.
+- Objectif de cette évolution : remplacer les dix titres datés des années 1980 ainsi que Super Baloo (1990) par des titres de 1990–2009. Leur diffusion ou notoriété en France et en Russie reste à documenter ; selon la décision utilisateur du 2026-12-09, cela ne bloque pas l'implémentation.
 - Proposer un **mode party à plusieurs** piloté par l'hôte (façon Kahoot) : les dessins animés défilent un par un et les participants votent en direct.
 - Permettre la **connexion à une partie via un code** (comme sur Kahoot) accompagné d'un **pseudonyme**.
 - Proposer une **interface bilingue (Français / Russe)**.
@@ -35,7 +35,7 @@
 - Affichage pour chaque œuvre : **vignette/image**, **titre** (FR/RU) et **lien générique** (ex. lien externe d'information ou générique).
 - **Lecteur vidéo et vignette YouTube** : pour chaque dessin animé disposant d'une vidéo de générique identifiée, possibilité d'afficher le lecteur YouTube officiel ainsi que sa vignette. La vignette n'est demandée à YouTube qu'après un clic explicite sur « Afficher la vignette » ; la lecture reste une action séparée et ne démarre jamais automatiquement. L'application ne télécharge ni ne stocke la vignette ou le fichier vidéo. Pour les œuvres sans vidéo clairement pertinente et utilisable identifiée, ou dont l'intégration est indisponible/bloquée, le lien générique / placeholder existant reste le fallback (cf. `FR-10`, `BR-08`).
 - **Images (dessins animés)** : utilisation d'images de dessins animés **réelles uniquement si une licence vérifiable autorise leur redistribution** ; sinon, affichage de l'**image placeholder existante**. Traçabilité de la **source** et de la **licence** de chaque image.
-- Catalogue prédéfini de **25** dessins animés sortis entre 1990 et 2009, connus en commun en France et en Russie (proposition en §11 à valider).
+- Catalogue cible de **25** dessins animés sortis entre 1990 et 2009 ; diffusion ou notoriété en France et en Russie à documenter avant implémentation (candidats provisoires en §11 et §15).
 
 ### Exclusions
 - Collecte ou stockage de données sensibles (mots de passe, emails, données bancaires, données personnelles identifiantes).
@@ -74,7 +74,7 @@
   - L'intégration utilise, si cela est faisable et conforme aux **conditions d'utilisation de YouTube**, le domaine à **confidentialité améliorée** (`youtube-nocookie.com`) plutôt que `youtube.com`.
   - Pour chaque œuvre, l'**état de la source vidéo est enregistré** : `vidéo_identifiée` (vidéo clairement pertinente et intégrable trouvée), `vidéo_non_identifiée` (aucune vidéo clairement pertinente et utilisable identifiée) ou `intégration_bloquée` (vidéo pertinente existe mais l'intégration/le lecteur est indisponible ou bloqué par le propriétaire des droits).
   - Lorsqu'aucune vidéo pertinente n'est identifiée ou que l'intégration est bloquée, l'application conserve le **lien générique / placeholder existant** comme affichage de repli ; le lecteur intégré n'est simplement pas affiché pour cette œuvre. *(Il n'est pas établi à ce stade qu'une vidéo YouTube valide et intégrable existe pour chacune des 25 œuvres — cf. §10.)*
-- **`FR-11`** : Le catalogue doit contenir exactement **25 œuvres**, dont l'année de première diffusion originale est comprise entre **1990 et 2009 inclus**. Chaque œuvre doit être connue en France et en Russie ; les titres FR/RU et l'année sont ceux de la liste validée au §11.
+- **`FR-11`** : Le catalogue doit contenir exactement **25 œuvres**, dont l'année de première diffusion originale est comprise entre **1990 et 2009 inclus**. Les onze remplaçants sont les candidats retenus par l'utilisateur ; leurs sources de diffusion/disponibilité restent à documenter, mais, selon sa décision explicite du 2026-12-09, cette documentation ne bloque pas l'implémentation. Les quatorze autres œuvres sont conservées sans changement par ce delta.
 
 ---
 
@@ -88,7 +88,7 @@
 ---
 
 ## 7. Règles métier (`BR-*`)
-- **`BR-01`** : Les 25 œuvres du catalogue sont des dessins animés de la période **1990–2009 incluse**, connus en commun en **France et en Russie**. L'année indiquée est l'année de première diffusion originale.
+- **`BR-01`** : Le catalogue actif contient **25** dessins animés de la période **1990–2009 incluse**. Les onze remplaçants et les années associées sont ceux retenus provisoirement par l'utilisateur ; leurs preuves de diffusion/disponibilité en **France et en Russie** sont un suivi documentaire non bloquant pour l'implémentation, conformément à sa décision du 2026-12-09. Les quatorze autres entrées sont conservées sans changement dans ce delta.
 - **`BR-02`** : L'accès à une partie requiert uniquement un **code de session** et un **pseudonyme** (non vide, sans unicité globale imposée hors session).
 - **`BR-03`** : Les rangs disponibles sont **`S`, `A`, `B`, `C`, `D`**.
 - **`BR-04`** : Le rang retenu à l'issue d'un tour est déterminé par la **moyenne des votes** (correspondance numérique standard : ex. `S=5, A=4, B=3, C=2, D=1`, arrondie à l'entier le plus proche pour déterminer le tier). *(Hypothèse d'échelle numérique à confirmer lors de la validation).*
@@ -121,7 +121,7 @@
 - **Lecteur YouTube (nouveau)** : pour une œuvre dont l'état de source vidéo est `vidéo_identifiée`, la fiche affiche un lecteur YouTube intégré (de préférence via `youtube-nocookie.com`) ; **aucune lecture ne démarre automatiquement** — la vidéo ne se lance que si l'utilisateur clique sur lecture ; aucun fichier vidéo ni miniature YouTube n'est téléchargé ou stocké par l'application. Pour une œuvre en `vidéo_non_identifiée` ou `intégration_bloquée`, la fiche affiche le lien générique / placeholder existant à la place du lecteur, et l'état de la source vidéo est enregistré.
 - **Vignette YouTube** : sur les écrans Hôte et Participant, aucun chargement réseau de vignette ne se produit avant le clic sur « Afficher la vignette ». Après clic, la vignette n'est chargée que depuis `i.ytimg.com`; elle n'est pas persistée par l'application. Un échec produit le libellé bilingue « Vignette indisponible » et n'empêche ni l'accès au lecteur ni au lien générique. La lecture nécessite toujours un second clic et ne démarre jamais automatiquement.
 - La tier list finale complète est affichée en fin de partie.
-- Le catalogue validé comprend exactement 25 œuvres, toutes sorties entre 1990 et 2009 inclus ; aucune œuvre sortie dans les années 1980 ne reste dans la liste.
+- Le catalogue livré comprend exactement 25 œuvres, toutes dans la période cible 1990–2009 ; aucune œuvre sortie dans les années 1980 ni Super Baloo ne reste active. L'état de vérification des onze remplaçantes est indiqué sans présenter les sources manquantes comme vérifiées.
 
 ---
 
@@ -132,7 +132,7 @@
 - Les liens génériques sont des URLs externes (ex. YouTube / fiche encyclopédique) ouvertes dans un nouvel onglet, sans hébergement de fichiers vidéo dans l'application.
 - Une **image placeholder existante** est disponible et peut être utilisée pour toute œuvre sans image réelle sous licence redistribuable.
 - Le lecteur YouTube officiel (iframe d'intégration) permet l'affichage des vidéos sans téléchargement ni stockage de fichiers ; l'utilisation du domaine `youtube-nocookie.com` est faisable et conforme aux conditions d'utilisation de YouTube (à confirmer lors du Technical Planning, cf. `FR-10`).
-- Pour cette proposition, le nombre actuel de **25 œuvres** est conservé ; seules les dix œuvres datées des années 1980 sont remplacées. Les nouvelles œuvres proposées couvrent les années 1990 et 2000.
+- **Décisions utilisateur du 2026-12-09** : conserver 25 entrées, viser la période 1990–2009 incluse, retenir provisoirement les dix candidats initiaux et remplacer également Super Baloo par Beyblade (candidat provisoire, année à sourcer).
 
 ### Limitation imagère (constat explicite)
 - **Aucune source d'image ni licence n'a encore été vérifiée** pour les 25 œuvres du catalogue (§11). **Il n'est pas établi que les 25 visuels réels sont disponibles** sous une licence autorisant la redistribution.
@@ -151,46 +151,46 @@
 - **Vignette YouTube après consentement** : le clic explicite déclenche une requête directe du navigateur vers `i.ytimg.com`, qui peut recevoir l'adresse IP et des données techniques ; le cache HTTP standard du navigateur est possible. L'application ne contrôle pas les pratiques du tiers.
 
 ### Dépendances
-- Validation par l'utilisateur de la liste proposée des dessins animés (§11).
+- Le cadrage provisoire du catalogue (25 entrées, 1990–2009 et onze candidats) est confirmé par l'utilisateur. La recherche/documentation des sources reste un suivi non bloquant : l'utilisateur a explicitement demandé de ne pas attendre TECH-019 pour développer.
 - Validation de la provenance des vignettes/images et des liens génériques.
 - **Vérification des sources et licences des images** pour déterminer, œuvre par œuvre, si une image réelle redistribuable est disponible (sinon placeholder, cf. `FR-09`, `BR-07`).
 - **Identification œuvre par œuvre des vidéos YouTube pertinentes** (opening/générique) et de leur **intégrabilité**, avec enregistrement de l'état de la source vidéo (cf. `FR-10`) ; sans identification ni intégration possible pour une œuvre, le fallback existant s'applique.
 
 ---
 
-## 11. Proposition de catalogue à valider (25 dessins animés, 1990–2009, France & Russie)
+## 11. Catalogue candidat à vérifier (25 dessins animés, 1990–2009, France & Russie)
 
-Le périmètre validé est le remplacement des dix œuvres sorties dans les années 1980, en conservant les quinze œuvres déjà datées de 1990 ou après. L'utilisateur a validé le nombre de 25 œuvres, la période 1990–2009 incluse et les dix remplaçantes ci-dessous le 2026-12-08. La date de première diffusion originale et la présence/notoriété dans les deux pays restent à vérifier à partir de sources avant implémentation.
+Constat du seeder (`src/Service/CartoonCatalogSeeder.php`) : 25 titres, dont dix datés de 1980–1989 et quinze de 1990 ou après. Le 2026-12-09, l'utilisateur a confirmé conserver 25 entrées, retenir la période 1990–2009 incluse, accepter provisoirement les dix candidats initiaux et remplacer également Super Baloo par Beyblade. Leurs sources restent à documenter ; l'utilisateur a explicitement demandé de ne pas attendre TECH-019 pour implémenter. Le delta ne change pas les quatorze autres entrées.
 
 | # | Titre FR | Titre RU | Année |
 |---|---|---|---|
-| 1 | Super Baloo | Чудеса на виражах | 1990 |
-| 2 | Myster Mask | Чёрный Плащ | 1991 |
-| 3 | Les Aventures de Tintin | Приключения Тинтина | 1991 |
-| 4 | Les Razmoket | Ох уж эти детки! | 1991 |
-| 5 | Batman (la série animée) | Бэтмен | 1992 |
-| 6 | Sailor Moon | Сейлор Мун | 1992 |
-| 7 | Animaniacs | Озорные анимашки | 1993 |
-| 8 | Le Bus magique | Волшебный школьный автобус | 1994 |
-| 9 | Spider-Man (l'homme-araignée) | Человек-паук | 1994 |
-| 10 | Timon et Pumbaa | Тимон и Пумба | 1995 |
-| 11 | Minus et Cortex | Пинки и Брейн | 1995 |
-| 12 | Le Laboratoire de Dexter | Лаборатория Декстера | 1996 |
-| 13 | Hé Arnold! | Эй, Арнольд! | 1996 |
-| 14 | Pokémon | Покемон | 1997 |
-| 15 | Les Supers Nanas | Суперкрошки | 1998 |
-| 16 | Oggy et les Cafards | Огги и тараканы | 1998 |
-| 17 | Digimon Adventure | Дигимон | 1999 |
-| 18 | Futurama | Футурама | 1999 |
-| 19 | Bob l'éponge | Губка Боб Квадратные Штаны | 1999 |
-| 20 | Les Aventures de Jackie Chan | Приключения Джеки Чана | 2000 |
-| 21 | Totally Spies! | Тотали Спайс | 2001 |
+| 1 | Myster Mask | Чёрный Плащ | 1991 |
+| 2 | Les Aventures de Tintin | Приключения Тинтина | 1991 |
+| 3 | Les Razmoket | Ох уж эти детки! | 1991 |
+| 4 | Batman (la série animée) | Бэтмен | 1992 |
+| 5 | Sailor Moon | Сейлор Мун | 1992 |
+| 6 | Animaniacs | Озорные анимашки | 1993 |
+| 7 | Le Bus magique | Волшебный школьный автобус | 1994 |
+| 8 | Spider-Man (l'homme-araignée) | Человек-паук | 1994 |
+| 9 | Timon et Pumbaa | Тимон и Пумба | 1995 |
+| 10 | Minus et Cortex | Пинки и Брейн | 1995 |
+| 11 | Le Laboratoire de Dexter | Лаборатория Декстера | 1996 |
+| 12 | Hé Arnold! | Эй, Арнольд! | 1996 |
+| 13 | Pokémon | Покемон | 1997 |
+| 14 | Les Supers Nanas | Суперкрошки | 1998 |
+| 15 | Oggy et les Cafards | Огги и тараканы | 1998 |
+| 16 | Digimon Adventure | Дигимон | 1999 |
+| 17 | Futurama | Футурама | 1999 |
+| 18 | Bob l'éponge | Губка Боб Квадратные Штаны | 1999 |
+| 19 | Les Aventures de Jackie Chan | Приключения Джеки Чана | 2000 |
+| 20 | Totally Spies! | Тотали Спайс | 2001 |
+| 21 | Beyblade | Бейблэйд | 2001 |
 | 22 | Kim Possible | Ким Пять-с-плюсом | 2002 |
 | 23 | Code Lyoko | Код Лиоко | 2003 |
 | 24 | Winx Club | Клуб Винкс | 2004 |
 | 25 | Avatar, le dernier maître de l'air | Аватар: Легенда об Аанге | 2005 |
 
-*(Note : la liste ci-dessus est une proposition initiale à valider, modifier ou compléter par l'utilisateur).*
+*(Les onze titres remplaçants sont provisoires. Leur présence dans cette liste ne vaut pas preuve indépendante de diffusion ou de notoriété en France et en Russie ; la recherche de sources reste un suivi non bloquant selon la décision utilisateur du 2026-12-09.)*
 
 ---
 
@@ -205,7 +205,7 @@ Le périmètre validé est le remplacement des dix œuvres sorties dans les ann�
 
 À confirmer avant Technical Planning :
 1. **Confirmer la règle de moyenne** `S=5, A=4, B=3, C=2, D=1` avec arrondi au plus proche (`BR-04`, hypothèse).
-2. **Catalogue** : valider / modifier la liste des 25 dessins animés (§11).
+2. **Catalogue** : le 2026-12-09, l'utilisateur a confirmé le total de 25, la période 1990–2009 et les candidats à titre provisoire, dont Beyblade à la place de Super Baloo ; leurs sources restent à documenter mais ne bloquent pas l'implémentation, conformément à sa décision.
 3. **Lecteur YouTube (nouveau)** : valider le cadrage de `FR-10` — lecteur YouTube officiel intégré pour une vidéo de générique pertinente par œuvre, sans lecture automatique, sans téléchargement/stockage de fichiers YouTube, avec confidentialité améliorée (`youtube-nocookie.com`) si faisable et conforme aux conditions de YouTube, et fallback lien générique / placeholder + état de source vidéo enregistré (`vidéo_identifiée` / `vidéo_non_identifiée` / `intégration_bloquée`) pour les œuvres sans vidéo identifiable ou intégrable. *(La recherche des vidéos et l'établissement de l'état par œuvre resteront à effectuer après validation — il n'est pas affirmé qu'une vidéo valide existe pour les 25 titres.)*
 
 Clarifications déjà apportées pour cette mise à jour :
@@ -227,9 +227,9 @@ Clarifications déjà apportées pour cette mise à jour :
 
 ## 15. Modification proposée du catalogue (2026-12-08)
 
-La demande est de remplacer les dessins animés des années 1980 par des dessins animés des années 1990 ou 2000. Cette proposition conserve 25 entrées, remplace les dix titres de 1980–1989 et ne modifie pas les quinze titres déjà sortis à partir de 1990. Le périmètre proposé est 1990–2009 inclus, avec ordre chronologique dans la liste du §11.
+La demande est de remplacer les dessins animés des années 1980 par des dessins animés des années 1990 ou 2000, ainsi que Super Baloo (1990). Le constat du seeder est de 25 entrées, dont dix titres de 1980–1989 et quinze titres de 1990 ou après. Le 2026-12-09, l'utilisateur a confirmé conserver le total de 25, viser 1990–2009 inclus, retenir provisoirement les dix candidats initiaux et remplacer Super Baloo par Beyblade (candidat provisoire, année à sourcer). Onze entrées seront donc remplacées et quatorze conservées ; `TECH-019` porte sur les onze remplaçants.
 
-| Titre des années 1980 retiré | Remplaçant proposé |
+| Titre retiré | Remplaçant provisoire |
 |---|---|
 | Les Aventures de Tom Sawyer (1980) | Les Razmoket (1991) |
 | Les Schtroumpfs (1981) | Le Bus magique (1994) |
@@ -241,12 +241,20 @@ La demande est de remplacer les dessins animés des années 1980 par des dessins
 | Tortues Ninja (1987) | Code Lyoko (2003) |
 | Les Nouvelles Aventures de Winnie l'ourson (1988) | Winx Club (2004) |
 | Tic et Tac, les rangers du risque (1989) | Avatar, le dernier maître de l'air (2005) |
+| Super Baloo (1990) | Beyblade (année proposée : 2001) |
 
 ### Décisions à valider
 
-Validation utilisateur reçue le 2026-12-08 : l'utilisateur approuve le cadrage, le maintien de 25 œuvres, la plage 1990–2009 incluse et les dix titres remplaçants proposés. Les vérifications de sources sur les années et la disponibilité/notoriété dans les deux pays restent requises avant implémentation.
+Validation utilisateur reçue le 2026-12-09 : l'utilisateur confirme le maintien de 25 entrées, la plage 1990–2009 incluse et les dix candidats initiaux, et choisit provisoirement Beyblade (2001) pour remplacer Super Baloo. L'utilisateur indique disposer de preuves pour valider la présence des autres titres en Russie ; aucune référence n'a encore été fournie et la date/source de diffusion du nouveau candidat reste à vérifier.
 
-**Statut :** `VALIDATED_BY_USER`. Cette mise à jour est un cadrage métier uniquement ; aucun développement, changement de seed ou migration n'est autorisé avant approbation explicite du plan technique.
+**Faits constatés dans le seeder :** 10 entrées sont datées de 1980–1989 et 15 de 1990 ou après. **Hypothèses confirmées pour la planification :** conserver 25 entrées et appliquer la période 1990–2009 incluse. **Règle proposée :** remplacer les dix entrées 1980–1989 ainsi que Super Baloo, conserver les quatorze autres. La révision 7 du plan technique est approuvée par l'utilisateur le 2026-12-09 ; celui-ci a ensuite explicitement demandé de ne pas attendre les sources de `TECH-019` pour l'implémentation. Les sources manquantes restent signalées comme non vérifiées.
+
+**Sources de repérage consultées, portée limitée :**
+- [Les Razmoket — Wikipédia FR](https://fr.wikipedia.org/wiki/Les_Razmoket_%28s%C3%A9rie_t%C3%A9l%C3%A9vis%C3%A9e_d%27animation%2C_1991%29) et [Ох уж эти детки! — Wikipédia RU](https://ru.wikipedia.org/wiki/%D0%9E%D1%85_%D1%83%D0%B6_%D1%8D%D1%82%D0%B8_%D0%B4%D0%B5%D1%82%D0%BA%D0%B8%21).
+- [Le Bus magique — Wikipédia FR](https://fr.wikipedia.org/wiki/Le_Bus_magique) et [Волшебный школьный автобус — Wikipédia RU](https://ru.wikipedia.org/wiki/%D0%92%D0%BE%D0%BB%D1%88%D0%B5%D0%B1%D0%BD%D1%8B%D0%B9_%D1%88%D0%BA%D0%BE%D0%BB%D1%8C%D0%BD%D1%8B%D0%B9_%D0%B0%D0%B2%D1%82%D0%BE%D0%B1%D1%83%D1%81).
+- [Hé Arnold! — Wikipédia FR](https://fr.wikipedia.org/wiki/H%C3%A9_Arnold_%21) ; [Digimon Adventure — site officiel Toei](https://www.toei-anim.co.jp/tv/digimon_selection/en/) ; [Totally Spies! — dossier presse Unifrance](https://medias.unifrance.org/medias/238/154/39662/presse/totally-spies-presskit-french.pdf).
+
+Ces références étayent certains titres ou dates, mais ne suffisent pas à établir les années d'origine et la diffusion/notoriété de chacun des onze candidats dans les deux pays. La source Unifrance n'a pas pu être ouverte lors de cette vérification. `TECH-019` reste à documenter, mais n'est plus un préalable à l'implémentation par décision utilisateur du 2026-12-09 ; les éléments non vérifiés ne doivent pas être présentés comme des faits indépendamment établis.
 
 ## 16. Delta fonctionnel — vignette YouTube à la demande (2026-12-08)
 

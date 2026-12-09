@@ -1,6 +1,6 @@
 # Manifeste sources vidéo YouTube — `FR-10` / `BR-08` / `NFR-05`
 
-**Statut** : `NULL` (non évalué) pour les **25/25** œuvres — **aucune vidéo pré-identifiée dans cette révision**.
+**Statut** : `NULL` (non évalué) pour les **25/25** œuvres actives — **aucune vidéo pré-identifiée dans cette révision**.
 **Rôle** : Développement (TECH-017) — processus de vérification et traçabilité.
 **Date** : 2026-12-05.
 

@@ -1,10 +1,10 @@
 # Technical Plan — Tier List Dessins Animés (1990–2009, FR/RU) en mode Party
 
-**Statut courant** : `APPROVED_BY_USER` (révision 6 — vignette YouTube à la demande, 2026-12-08)
+**Statut courant** : `APPROVED_BY_USER` (révision 8 — sources TECH-019 non bloquantes, 2026-12-09)
 **Rôle** : Technical Planning
-**Date** : 2026-12-08 (révision 6 — vignette YouTube à la demande)
-**Référence cadrage** : [BUSINESS_REQUIREMENTS.md](BUSINESS_REQUIREMENTS.md) (`VALIDATED_BY_USER`, 2026-12-08 pour le delta vignette ; la révision 5 reste approuvée)
-**Commit de référence** : `88fe4873ccd8bdbed382128a36a152197d0a887a` (HEAD observé ; la révision 6 ne modifie que les documents de cadrage)
+**Date** : 2026-12-09 (révision 8 — décision de ne pas attendre les sources)
+**Référence cadrage** : [BUSINESS_REQUIREMENTS.md](BUSINESS_REQUIREMENTS.md) (`VALIDATED_BY_USER` pour le périmètre provisoire et la dérogation au blocage des sources)
+**Commit de référence** : `ccd6118` (HEAD observé lors de la préparation de la révision 7 ; cadrage local non commité)
 
 > **Plan révision 4 approuvé explicitement par l'utilisateur le 2026-12-05.**
 > Révision **incrémentale** sur l'application réellement implémentée : **aucune réinitialisation**, aucune replanification du périmètre déjà livré.
@@ -15,6 +15,8 @@
 >
 > **Révision 5 — sections §13–17** planifie le delta catalogue approuvé le 2026-12-08 (`FR-11`, `BR-01`).
 > **Révision 6 — §18** planifie uniquement le chargement à la demande des miniatures YouTube. La révision 5 reste approuvée ; la présente révision n'autorise aucun développement avant approbation explicite.
+> **Révision 7 — §19** étend le delta catalogue de dix à onze remplacements en retirant aussi Super Baloo et en proposant Beyblade. Elle a été approuvée le 2026-12-09 ; son gate `TECH-019` était initialement bloquant.
+> **Révision 8 — §20** consigne la décision utilisateur du 2026-12-09 de ne pas attendre les sources de `TECH-019` pour l'implémentation. `TECH-019` se poursuit sans bloquer le développement ; les données non vérifiées restent signalées comme telles.
 
 ---
 
@@ -266,3 +268,44 @@ Ces hypothèses et décisions sont confirmées par l'approbation explicite de la
 4. **Agent Technical Planning dédié** : aucun bot spécialisé n'est configuré dans Orca ; le présent delta est préparé manuellement à partir de `agents/technical-planning.md`.
 
 **Statut courant : `APPROVED_BY_USER`** (approbation explicite reçue le 2026-12-08). Le développement est autorisé selon `TECH-025` et `TECH-026`, avec blocage obligatoire si aucune méthode de miniature conforme aux conditions applicables de YouTube n'est confirmée.
+
+---
+
+## 19. Révision 7 — remplacement supplémentaire de Super Baloo
+
+### Cadrage et état des preuves
+
+- Le 2026-12-09, l'utilisateur a confirmé conserver 25 entrées, viser 1990–2009 inclus et remplacer également Super Baloo (1990). Il a choisi **Beyblade / Бейблэйд (année proposée : 2001)** comme candidat provisoire.
+- Le périmètre catalogue passe de dix à **onze remplacements** : les dix titres de 1980–1989 et Super Baloo sortent du catalogue actif ; les quatorze autres entrées restent inchangées. Le catalogue actif conserve 25 titres.
+- L'utilisateur indique disposer de preuves pour la présence en Russie des autres titres, mais aucune référence n'a été fournie dans cette validation. Les sources de diffusion/disponibilité et les années de première diffusion des onze remplaçants, dont Beyblade, restent à documenter ; elles ne bloquent plus le code selon la décision inscrite en révision 8.
+- La révision 5 reste la base technique approuvée pour dix remplacements, mais n'autorise pas ce remplacement supplémentaire. La stratégie d'instantanés et d'historique reste applicable ; aucune œuvre, partie, vote ou SVG n'est supprimé.
+
+### Ajustements au plan de travail
+
+| Tâche | Delta révision 7 |
+|---|---|
+| `TECH-019` | Documenter les onze remplaçants : année originale, titre FR/RU et preuve datée de diffusion/disponibilité ou notoriété en France et en Russie. Poursuivre ce travail en parallèle ; l'absence de source ne bloque pas l'implémentation, conformément à la décision utilisateur du 2026-12-09. Ne jamais présenter comme vérifiée une donnée sans référence. |
+| `TECH-020` | Même migration additive et même stratégie de backfill qu'en révision 5 ; préserver dans l'historique les onze œuvres retirées (dix titres des années 1980 et Super Baloo). |
+| `TECH-021` | Ajouter les onze candidats validés avec des slugs distincts, synchroniser exactement 25 entrées actives et conserver les onze œuvres retirées comme historiques. |
+| `TECH-022` | Inchangé : les parties existantes utilisent leur instantané ; les nouvelles parties ne voient que les 25 œuvres actives. |
+| `TECH-023` | Tracer onze entrées historiques et les sources des 25 entrées actives ; les placeholders restent utilisés sans licence redistribuable. |
+| `TECH-024` | Inchangé : rollback non destructif, QA et Security sur le même commit candidat, paquet Hostinger sûr, aucun déploiement implicite. |
+
+### Vérifications et approbation requises
+
+- Confirmer par tests que le catalogue actif compte exactement 25 œuvres, contient uniquement les années 1990–2009, ne contient ni les dix titres 1980–1989 ni Super Baloo, et inclut Beyblade selon le choix utilisateur. Les tests ne valident pas la diffusion ou la notoriété des œuvres.
+- Vérifier l'idempotence du seed sur deux exécutions, la conservation de onze entrées historiques, des votes existants et des parties anciennes via leurs instantanés ; conserver les parcours FR/RU, tests de vote et résultats prévus en révision 5.
+- Exécuter `git diff --check` sur les documents ; aucune autre validation ou modification de code n'est incluse dans cette révision de plan.
+
+**Statut de la révision 7 : `APPROVED_BY_USER`** (approbation explicite reçue le 2026-12-09). La révision 8 précise que `TECH-019` est non bloquante pour l'implémentation.
+
+---
+
+## 20. Révision 8 — sources de TECH-019 non bloquantes
+
+- **Décision utilisateur (2026-12-09)** : « N'attend pas les sources pour TECH-019 ». Cette instruction autorise la poursuite de l'implémentation sans attendre les références documentaires manquantes.
+- **Effet sur le plan** : conserver `TECH-019` comme tâche de traçabilité en parallèle, mais supprimer sa dépendance préalable avec `TECH-021` (seed et nouveaux placeholders) et les tâches d'implémentation suivantes. La sélection des onze remplaçants et leurs années restent les valeurs provisoires approuvées au §19.
+- **Fiabilité des données** : l'utilisateur a indiqué disposer de preuves de présence en Russie pour les autres titres, sans avoir transmis leurs références ; la présence et l'année de Beyblade n'ont pas été indépendamment établies ici. Les tests doivent vérifier le format et la cohérence du catalogue, pas prétendre prouver une diffusion non sourcée.
+- **Aucune autre dérogation** : le catalogue actif reste à 25 œuvres (1990–2009), les onze œuvres retirées et leurs votes restent historiques, les instantanés de parties et le rollback non destructif restent requis. QA et Security examinent le même commit candidat après l'implémentation.
+
+**Statut de la révision 8 : `APPROVED_BY_USER`**, sur instruction explicite de ne pas attendre les sources de `TECH-019` pour poursuivre. La recherche de sources continue séparément et n'est pas une dépendance au code.

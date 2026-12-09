@@ -182,9 +182,9 @@ final class PartyFlowTest extends WebTestCase
         self::assertSame(3.5, $state['roundResult']['average']);
         self::assertSame(2, $state['roundResult']['voteCount']);
 
-        // 11. Results page renders Tom Sawyer in tier A
+        // 11. Results page renders the first active snapshot entry in tier A
         $client->request('GET', '/results/' . $code);
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('Les Aventures de Tom Sawyer', (string) $client->getResponse()->getContent());
+        self::assertStringContainsString('Myster Mask', (string) $client->getResponse()->getContent());
     }
 }

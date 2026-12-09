@@ -14,17 +14,6 @@ final class CartoonCatalogSeeder
     public static function catalogData(): array
     {
         return [
-            ['slug' => 'tom-sawyer', 'titleFr' => 'Les Aventures de Tom Sawyer', 'titleRu' => 'Приключения Тома Сойера', 'year' => 1980, 'color' => '#2b5876', 'accent' => '#f7b733', 'query' => 'Les+Aventures+de+Tom+Sawyer+generique'],
-            ['slug' => 'les-schtroumpfs', 'titleFr' => 'Les Schtroumpfs', 'titleRu' => 'Смурфики', 'year' => 1981, 'color' => '#1e6fd9', 'accent' => '#ffffff', 'query' => 'Les+Schtroumpfs+generique'],
-            ['slug' => 'inspecteur-gadget', 'titleFr' => 'Inspecteur Gadget', 'titleRu' => 'Инспектор Гаджет', 'year' => 1983, 'color' => '#3f4c6b', 'accent' => '#ff6b35', 'query' => 'Inspecteur+Gadget+generique'],
-            ['slug' => 'les-bisounours', 'titleFr' => 'Les Bisounours', 'titleRu' => 'Заботливые мишки', 'year' => 1985, 'color' => '#d94f90', 'accent' => '#ffd166', 'query' => 'Les+Bisounours+generique'],
-            ['slug' => 'les-gummi', 'titleFr' => 'Les Gummi', 'titleRu' => 'Приключения мишек Гамми', 'year' => 1985, 'color' => '#6a3093', 'accent' => '#f9c74f', 'query' => 'Les+Gummi+generique'],
-            ['slug' => 'il-etait-une-fois-la-vie', 'titleFr' => 'Il était une fois... la Vie', 'titleRu' => 'Жил-был человек / Жизнь', 'year' => 1987, 'color' => '#b22234', 'accent' => '#ffd6a5', 'query' => 'Il+etait+une+fois+la+Vie+generique'],
-            ['slug' => 'la-bande-a-picsou', 'titleFr' => 'La Bande à Picsou', 'titleRu' => 'Утиные истории', 'year' => 1987, 'color' => '#0b4f6c', 'accent' => '#f4d35e', 'query' => 'La+Bande+a+Picsou+generique'],
-            ['slug' => 'tortues-ninja', 'titleFr' => 'Tortues Ninja', 'titleRu' => 'Черепашки-ниндзя', 'year' => 1987, 'color' => '#2d6a4f', 'accent' => '#e63946', 'query' => 'Tortues+Ninja+1987+generique'],
-            ['slug' => 'winnie-l-ourson', 'titleFr' => "Les Nouvelles Aventures de Winnie l'ourson", 'titleRu' => 'Новые приключения Винни-Пуха', 'year' => 1988, 'color' => '#c85a17', 'accent' => '#ffcf56', 'query' => 'Les+Nouvelles+Aventures+de+Winnie+l+ourson+generique'],
-            ['slug' => 'tic-et-tac', 'titleFr' => 'Tic et Tac, les rangers du risque', 'titleRu' => 'Чип и Дейл спешат на помощь', 'year' => 1989, 'color' => '#7f4f24', 'accent' => '#ffb703', 'query' => 'Tic+et+Tac+rangers+du+risque+generique'],
-            ['slug' => 'super-baloo', 'titleFr' => 'Super Baloo', 'titleRu' => 'Чудеса на виражах', 'year' => 1990, 'color' => '#1d3557', 'accent' => '#f77f00', 'query' => 'Super+Baloo+generique'],
             ['slug' => 'myster-mask', 'titleFr' => 'Myster Mask', 'titleRu' => 'Чёрный Плащ', 'year' => 1991, 'color' => '#3c096c', 'accent' => '#9d4edd', 'query' => 'Myster+Mask+generique'],
             ['slug' => 'tintin', 'titleFr' => 'Les Aventures de Tintin', 'titleRu' => 'Приключения Тинтина', 'year' => 1991, 'color' => '#005f73', 'accent' => '#ee9b00', 'query' => 'Les+Aventures+de+Tintin+generique'],
             ['slug' => 'batman-tas', 'titleFr' => 'Batman (la série animée)', 'titleRu' => 'Бэтмен', 'year' => 1992, 'color' => '#141414', 'accent' => '#f5c518', 'query' => 'Batman+1992+generique'],
@@ -39,6 +28,17 @@ final class CartoonCatalogSeeder
             ['slug' => 'oggy-et-les-cafards', 'titleFr' => 'Oggy et les Cafards', 'titleRu' => 'Огги и тараканы', 'year' => 1998, 'color' => '#0096c7', 'accent' => '#ffbe0b', 'query' => 'Oggy+et+les+Cafards+generique'],
             ['slug' => 'bob-l-eponge', 'titleFr' => "Bob l'éponge", 'titleRu' => 'Губка Боб Квадратные Штаны', 'year' => 1999, 'color' => '#0077b6', 'accent' => '#ffd60a', 'query' => 'Bob+l+eponge+generique'],
             ['slug' => 'jackie-chan', 'titleFr' => 'Les Aventures de Jackie Chan', 'titleRu' => 'Приключения Джеки Чана', 'year' => 2000, 'color' => '#780000', 'accent' => '#fdf0d5', 'query' => 'Les+Aventures+de+Jackie+Chan+generique'],
+            ['slug' => 'les-razmoket', 'titleFr' => 'Les Razmoket', 'titleRu' => 'Ох уж эти детки!', 'year' => 1991, 'color' => '#f08c00', 'accent' => '#74c0fc', 'query' => 'Les+Razmoket+generique'],
+            ['slug' => 'le-bus-magique', 'titleFr' => 'Le Bus magique', 'titleRu' => 'Волшебный школьный автобус', 'year' => 1994, 'color' => '#2f9e44', 'accent' => '#ffd43b', 'query' => 'Le+Bus+magique+generique'],
+            ['slug' => 'he-arnold', 'titleFr' => 'Hé Arnold!', 'titleRu' => 'Эй, Арнольд!', 'year' => 1996, 'color' => '#845ef7', 'accent' => '#ffd43b', 'query' => 'He+Arnold+generique'],
+            ['slug' => 'digimon-adventure', 'titleFr' => 'Digimon Adventure', 'titleRu' => 'Приключения Дигимонов', 'year' => 1999, 'color' => '#1971c2', 'accent' => '#ff922b', 'query' => 'Digimon+Adventure+generique'],
+            ['slug' => 'futurama', 'titleFr' => 'Futurama', 'titleRu' => 'Футурама', 'year' => 1999, 'color' => '#495057', 'accent' => '#fcc419', 'query' => 'Futurama+generique'],
+            ['slug' => 'totally-spies', 'titleFr' => 'Totally Spies!', 'titleRu' => 'Тотally Спайс', 'year' => 2001, 'color' => '#cc5de8', 'accent' => '#51cf66', 'query' => 'Totally+Spies+generique'],
+            ['slug' => 'kim-possible', 'titleFr' => 'Kim Possible', 'titleRu' => 'Ким Пять-с-Плюсом', 'year' => 2002, 'color' => '#212529', 'accent' => '#69db7c', 'query' => 'Kim+Possible+generique'],
+            ['slug' => 'code-lyoko', 'titleFr' => 'Code Lyoko', 'titleRu' => 'Код Лиоко', 'year' => 2003, 'color' => '#1864ab', 'accent' => '#b197fc', 'query' => 'Code+Lyoko+generique'],
+            ['slug' => 'winx-club', 'titleFr' => 'Winx Club', 'titleRu' => 'Клуб Винкс', 'year' => 2004, 'color' => '#e64980', 'accent' => '#74c0fc', 'query' => 'Winx+Club+generique'],
+            ['slug' => 'avatar-le-dernier-maitre-de-l-air', 'titleFr' => "Avatar, le dernier maître de l'air", 'titleRu' => 'Аватар: Легенда об Аанге', 'year' => 2005, 'color' => '#087f5b', 'accent' => '#ffd43b', 'query' => 'Avatar+Le+Dernier+Maitre+de+l+Air+generique'],
+            ['slug' => 'beyblade', 'titleFr' => 'Beyblade', 'titleRu' => 'Бейблэйд', 'year' => 2001, 'color' => '#364fc7', 'accent' => '#fa5252', 'query' => 'Beyblade+generique'],
         ];
     }
 
@@ -81,7 +81,8 @@ final class CartoonCatalogSeeder
                     ->setReleaseYear($item['year'])
                     ->setImagePath($imagePath)
                     ->setGenericUrl($genericUrl)
-                    ->setSortOrder($sortOrder);
+                    ->setSortOrder($sortOrder)
+                    ->setIsActive(true);
             }
 
             if ($generateSvg) {
@@ -91,6 +92,13 @@ final class CartoonCatalogSeeder
                 );
             }
             $count++;
+        }
+
+        $activeSlugs = array_column(self::catalogData(), 'slug');
+        foreach ($this->cartoonRepository->findAll() as $cartoon) {
+            if (!in_array($cartoon->getSlug(), $activeSlugs, true)) {
+                $cartoon->setIsActive(false);
+            }
         }
 
         $this->em->flush();

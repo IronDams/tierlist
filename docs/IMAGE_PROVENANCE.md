@@ -1,8 +1,8 @@
 # Image provenance manifest (FR-09 / BR-07 — TECH-011)
 
-**Statut global au 2026-12-05 : `PLACEHOLDER` pour les 25 œuvres. Aucune image réelle téléchargée. Aucun hotlink.**
+**Statut global révisé : `PLACEHOLDER` pour les 25 œuvres actives et pour les œuvres historiques conservées. Aucune image réelle téléchargée. Aucun hotlink.**
 
-- Application : Tier List Dessins Animés 1980–2000 (FR/RU).
+- Application : Tier List Dessins Animés 1990–2009 (FR/RU), avec historique non actif conservé.
 - Décision par défaut : chaque œuvre affiche le **placeholder SVG existant** (`public/images/cartoons/<slug>.svg`).
 - Une image réelle ne sera intégrée que si son statut passe à `VERIFIED_REDISTRIBUTABLE` (ci-dessous), avec mise à jour des colonnes `image_source_url` / `image_license` (données, pas de schéma), copie locale du fichier dans `public/images/cartoons/` et crédits affichés si la licence l'exige (fragment `templates/party/_image_credit.html.twig`).
 

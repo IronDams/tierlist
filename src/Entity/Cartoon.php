@@ -50,6 +50,9 @@ class Cartoon
     #[ORM\Column(length: 32, nullable: true)]
     private ?string $youtubeVideoStatus = null;
 
+    #[ORM\Column(options: ['default' => true])]
+    private bool $isActive = true;
+
     public function __construct(
         string $slug,
         string $titleFr,
@@ -201,5 +204,22 @@ class Cartoon
         $this->youtubeVideoStatus = $youtubeVideoStatus;
 
         return $this;
+    }
+
+    public function isActive(): bool
+    {
+        return $this->isActive;
+    }
+
+    public function setIsActive(bool $isActive): self
+    {
+        $this->isActive = $isActive;
+
+        return $this;
+    }
+
+    public function isInCurrentCatalog(): bool
+    {
+        return $this->isActive && $this->releaseYear >= 1990 && $this->releaseYear <= 2009;
     }
 }

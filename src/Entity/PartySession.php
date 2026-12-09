@@ -47,6 +47,9 @@ class PartySession
     #[ORM\Column]
     private \DateTimeImmutable $updatedAt;
 
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $catalogSnapshotIds = null;
+
     /** @var Collection<int, Participant> */
     #[ORM\OneToMany(mappedBy: 'partySession', targetEntity: Participant::class, orphanRemoval: true)]
     #[ORM\OrderBy(['joinedAt' => 'ASC', 'id' => 'ASC'])]
@@ -129,6 +132,36 @@ class PartySession
     public function getUpdatedAt(): \DateTimeImmutable
     {
         return $this->updatedAt;
+    }
+
+    /** @return list<int> */
+    public function getCatalogSnapshotIds(): array
+    {
+        if ($this->catalogSnapshotIds === null || $this->catalogSnapshotIds === '') {
+            return [];
+        }
+
+        try {
+            $ids = json_decode($this->catalogSnapshotIds, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return [];
+        }
+
+        if (!is_array($ids)) {
+            return [];
+        }
+
+        return array_values(array_filter(array_map('intval', $ids), static fn (int $id): bool => $id > 0));
+    }
+
+    /** @param list<int> $ids */
+    public function setCatalogSnapshotIds(array $ids): self
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn (int $id): bool => $id > 0)));
+        $this->catalogSnapshotIds = json_encode($ids, JSON_THROW_ON_ERROR);
+        $this->touch();
+
+        return $this;
     }
 
     public function touch(): void

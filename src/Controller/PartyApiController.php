@@ -53,7 +53,7 @@ final class PartyApiController extends AbstractController
         }
 
         $locale = $request->getLocale();
-        $cartoons = $cartoonRepository->findAllOrdered();
+        $cartoons = $cartoonRepository->findBySnapshotIds($party->getCatalogSnapshotIds());
         $totalCartoons = count($cartoons);
         $currentIndex = $party->getCurrentCartoonIndex();
         $currentCartoon = $cartoons[$currentIndex] ?? null;
@@ -187,7 +187,7 @@ final class PartyApiController extends AbstractController
             return $this->json(['error' => 'Invalid tier'], Response::HTTP_BAD_REQUEST);
         }
 
-        $cartoons = $cartoonRepository->findAllOrdered();
+        $cartoons = $cartoonRepository->findBySnapshotIds($party->getCatalogSnapshotIds());
         $cartoon = $cartoons[$party->getCurrentCartoonIndex()] ?? null;
         if ($cartoon === null) {
             return $this->json(['error' => 'No active cartoon'], Response::HTTP_CONFLICT);
@@ -230,7 +230,8 @@ final class PartyApiController extends AbstractController
 
         $payload = json_decode($request->getContent(), true);
         $action = is_array($payload) ? (string) ($payload['action'] ?? '') : '';
-        $totalCartoons = count($cartoonRepository->findAllOrdered());
+        $cartoons = $cartoonRepository->findBySnapshotIds($party->getCatalogSnapshotIds());
+        $totalCartoons = count($cartoons);
 
         if ($action === 'start' && $party->getStatus() === PartySession::STATUS_WAITING) {
             $party->setStatus($totalCartoons > 0 ? PartySession::STATUS_PLAYING : PartySession::STATUS_FINISHED);

@@ -13,7 +13,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
     name: 'app:seed-cartoons',
-    description: 'Seeds the 25 validated 1980-2000 FR/RU cartoons and generates local SVG thumbnails.',
+    description: 'Seeds the 25 active 1990-2009 FR/RU cartoons and generates local SVG thumbnails.',
 )]
 final class SeedCartoonsCommand extends Command
 {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Entity\Cartoon;
 use App\Entity\PartySession;
 use App\Repository\CartoonRepository;
 use App\Repository\PartySessionRepository;
@@ -20,6 +21,7 @@ final class PartyHostController extends AbstractController
     public function create(
         Request $request,
         PartyCodeGenerator $codeGenerator,
+        CartoonRepository $cartoonRepository,
         EntityManagerInterface $em,
     ): Response {
         if (!$this->isCsrfTokenValid('create_party', (string) $request->request->get('_token'))) {
@@ -29,6 +31,10 @@ final class PartyHostController extends AbstractController
         $code = $codeGenerator->generateUniqueCode();
         $hostToken = $codeGenerator->generateToken();
         $session = new PartySession($code, $hostToken);
+        $session->setCatalogSnapshotIds(array_values(array_filter(array_map(
+            static fn (Cartoon $cartoon): ?int => $cartoon->getId(),
+            $cartoonRepository->findActiveOrdered(),
+        ))));
 
         $em->persist($session);
         $em->flush();
@@ -59,7 +65,7 @@ final class PartyHostController extends AbstractController
             return $this->redirectToRoute('app_party_results', ['code' => $party->getCode()]);
         }
 
-        $cartoons = $cartoonRepository->findAllOrdered();
+        $cartoons = $cartoonRepository->findBySnapshotIds($party->getCatalogSnapshotIds());
 
         return $this->render('party/host.html.twig', [
             'party' => $party,

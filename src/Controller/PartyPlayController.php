@@ -110,7 +110,7 @@ final class PartyPlayController extends AbstractController
         return $this->render('party/play.html.twig', [
             'party' => $party,
             'participant' => $participant,
-            'totalCartoons' => count($cartoonRepository->findAllOrdered()),
+            'totalCartoons' => count($cartoonRepository->findBySnapshotIds($party->getCatalogSnapshotIds())),
         ]);
     }
 
@@ -126,7 +126,7 @@ final class PartyPlayController extends AbstractController
             throw $this->createNotFoundException('Party not found.');
         }
 
-        $cartoons = $cartoonRepository->findAllOrdered();
+        $cartoons = $cartoonRepository->findBySnapshotIds($party->getCatalogSnapshotIds());
         $board = $tierCalculator->buildTierBoard($cartoons, $party->getVotes());
 
         return $this->render('party/results.html.twig', [

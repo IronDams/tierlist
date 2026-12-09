@@ -124,21 +124,21 @@ final class YoutubePlayerStateTest extends WebTestCase
         self::assertArrayHasKey('genericUrl', $state['currentCartoon']);
 
         // 3. not_identified: fields still omitted
-        $this->setState($client, 'tom-sawyer', 'not_identified', null);
+        $this->setState($client, 'myster-mask', 'not_identified', null);
         $client->request('GET', '/api/party/' . $code . '/state');
         $state = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
         self::assertArrayNotHasKey('youtubeVideoId', $state['currentCartoon']);
         self::assertArrayNotHasKey('youtubeEmbedUrl', $state['currentCartoon']);
 
         // 4. embed_blocked: video exists but integration unavailable → fallback
-        $this->setState($client, 'tom-sawyer', 'embed_blocked', 'dQw4w9WgXcQ');
+        $this->setState($client, 'myster-mask', 'embed_blocked', 'dQw4w9WgXcQ');
         $client->request('GET', '/api/party/' . $code . '/state');
         $state = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
         self::assertArrayNotHasKey('youtubeEmbedUrl', $state['currentCartoon']);
         self::assertArrayNotHasKey('youtubeVideoId', $state['currentCartoon']);
 
         // 5. identified: fields exposed, embed URL built server side, no autoplay
-        $this->setState($client, 'tom-sawyer', 'identified', 'dQw4w9WgXcQ');
+        $this->setState($client, 'myster-mask', 'identified', 'dQw4w9WgXcQ');
         $client->request('GET', '/api/party/' . $code . '/state');
         $state = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame('dQw4w9WgXcQ', $state['currentCartoon']['youtubeVideoId']);
@@ -183,7 +183,7 @@ final class YoutubePlayerStateTest extends WebTestCase
 
         // 9. Idempotency: same input, same result
         $this->restoreCookies($client, $hostCookies);
-        $this->setState($client, 'tom-sawyer', 'identified', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+        $this->setState($client, 'myster-mask', 'identified', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
         $client->request('GET', '/api/party/' . $code . '/state');
         $state = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame(self::EMBED_URL, $state['currentCartoon']['youtubeEmbedUrl']);
