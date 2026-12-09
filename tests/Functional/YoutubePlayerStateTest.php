@@ -106,6 +106,7 @@ final class YoutubePlayerStateTest extends WebTestCase
         // CSP applied on the state API response
         self::assertTrue($response->headers->has(self::CSP_HEADER));
         $csp = (string) $response->headers->get(self::CSP_HEADER);
+        self::assertStringContainsString("img-src 'self' data: https://i.ytimg.com", $csp);
         self::assertStringContainsString("frame-src https://www.youtube-nocookie.com", $csp);
         self::assertStringContainsString("script-src 'self'", $csp);
         self::assertMatchesRegularExpression("/script-src 'self' 'nonce-[A-Za-z0-9+\\/]+=*'/", $csp);
@@ -160,6 +161,10 @@ final class YoutubePlayerStateTest extends WebTestCase
         self::assertStringContainsString("'nonce-" . $pageNonce[1] . "'", (string) $client->getResponse()->headers->get(self::CSP_HEADER));
         self::assertStringNotContainsString('data:application/javascript,', (string) $client->getResponse()->getContent());
         self::assertMatchesRegularExpression('#<link rel="stylesheet" href="/assets/styles/app-[^"]+\.css">#', (string) $client->getResponse()->getContent());
+        $page = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString('id="youtube-thumbnail-btn"', $page);
+        self::assertSame(1, preg_match('/<img\b(?=[^>]*\bid="youtube-thumbnail")[^>]*>/', $page, $thumbnailTag));
+        self::assertStringNotContainsString(' src=', $thumbnailTag[0]);
         $this->restoreCookies($client, []);
         $client->request('GET', '/play/' . $code);
         self::assertTrue($client->getResponse()->isRedirect('/?code=' . $code));

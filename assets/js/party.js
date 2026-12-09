@@ -25,6 +25,10 @@
   const imageCreditEl = document.getElementById('cartoon-image-credit');
   const youtubeBox = document.getElementById('youtube-player-box');
   const youtubeFacade = youtubeBox ? youtubeBox.querySelector('.youtube-facade') : null;
+  const youtubeFacadeContent = document.getElementById('youtube-facade-content');
+  const youtubeThumbnail = document.getElementById('youtube-thumbnail');
+  const youtubeThumbnailError = document.getElementById('youtube-thumbnail-error');
+  const youtubeThumbnailBtn = document.getElementById('youtube-thumbnail-btn');
   const youtubePlayBtn = document.getElementById('youtube-facade-btn');
   const tierButtons = document.querySelectorAll('.tier-btn');
 
@@ -110,44 +114,76 @@
   // to YouTube/Google) is ever created before the user clicks play. The
   // embed URL comes from the server-built allowlist (youtube-nocookie.com,
   // no autoplay); it is re-validated here before any iframe is inserted.
-  const YOUTUBE_EMBED_PATTERN = /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}\?rel=0$/;
+  const YOUTUBE_EMBED_PATTERN = /^https:\/\/www\.youtube-nocookie\.com\/embed\/([A-Za-z0-9_-]{11})\?rel=0$/;
+  const YOUTUBE_THUMBNAIL_URL = 'https://i.ytimg.com/vi/%s/hqdefault.jpg';
   let youtubeEmbedUrl = null;
   let youtubeLoadedUrl = null;
+
+  function resetYoutubeThumbnail() {
+    if (!youtubeThumbnail) return;
+    youtubeThumbnail.onload = null;
+    youtubeThumbnail.onerror = null;
+    youtubeThumbnail.removeAttribute('src');
+    youtubeThumbnail.classList.add('hidden');
+    youtubeThumbnailError?.classList.add('hidden');
+    if (youtubeThumbnailBtn) {
+      youtubeThumbnailBtn.disabled = false;
+      youtubeThumbnailBtn.classList.remove('hidden');
+    }
+  }
 
   function resetYoutubeFacade() {
     if (!youtubeFacade) return;
     if (youtubeLoadedUrl !== null) {
       youtubeFacade.innerHTML = '';
-      if (youtubePlayBtn) youtubeFacade.appendChild(youtubePlayBtn);
+      if (youtubeFacadeContent) youtubeFacade.appendChild(youtubeFacadeContent);
     }
     youtubeLoadedUrl = null;
+    resetYoutubeThumbnail();
   }
 
   function renderYoutubePlayer(cartoon) {
     if (!youtubeBox || !youtubeFacade) return;
     const embedUrl = typeof cartoon.youtubeEmbedUrl === 'string' ? cartoon.youtubeEmbedUrl : null;
-    const validEmbed = embedUrl !== null && YOUTUBE_EMBED_PATTERN.test(embedUrl);
+    const embedMatch = embedUrl !== null ? embedUrl.match(YOUTUBE_EMBED_PATTERN) : null;
+    const validEmbed = embedMatch !== null;
 
     if (!validEmbed) {
       // No usable video: no player, no player trace at all (fallback).
       youtubeEmbedUrl = null;
-      youtubeLoadedUrl = null;
       youtubeBox.classList.add('hidden');
       resetYoutubeFacade();
       return;
     }
 
     youtubeBox.classList.remove('hidden');
-    if (embedUrl === youtubeLoadedUrl) {
-      // Same cartoon already playing: keep the iframe untouched.
-      youtubeEmbedUrl = embedUrl;
-      return;
-    }
-    // Round changed or player not started yet: show the local façade,
-    // never auto-start playback.
+    if (embedUrl === youtubeEmbedUrl) return;
+
     youtubeEmbedUrl = embedUrl;
     resetYoutubeFacade();
   }
+
+  youtubeThumbnailBtn?.addEventListener('click', () => {
+    if (!youtubeEmbedUrl || !youtubeThumbnail || youtubeThumbnailBtn?.disabled) return;
+    const match = youtubeEmbedUrl.match(YOUTUBE_EMBED_PATTERN);
+    if (!match) return;
+
+    youtubeThumbnailBtn.disabled = true;
+    youtubeThumbnailError?.classList.add('hidden');
+    youtubeThumbnail.onload = () => {
+      youtubeThumbnail.classList.remove('hidden');
+      youtubeThumbnailBtn.classList.add('hidden');
+      youtubeThumbnailBtn.disabled = false;
+    };
+    youtubeThumbnail.onerror = () => {
+      youtubeThumbnail.removeAttribute('src');
+      youtubeThumbnail.classList.add('hidden');
+      youtubeThumbnailError?.classList.remove('hidden');
+      youtubeThumbnailBtn.disabled = false;
+    };
+    youtubeThumbnail.classList.remove('hidden');
+    youtubeThumbnail.src = YOUTUBE_THUMBNAIL_URL.replace('%s', match[1]);
+  });
 
   youtubePlayBtn?.addEventListener('click', () => {
     if (!youtubeEmbedUrl || youtubeLoadedUrl === youtubeEmbedUrl || !youtubeFacade) return;

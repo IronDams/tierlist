@@ -62,7 +62,10 @@ image:
 youtube:
   player_title: "Lecteur vidéo YouTube"
   play_label: "Lire la vidéo du générique"
-  disclosure: "Vidéo servie par YouTube (tiers externe) : la lecture établit des connexions vers YouTube (cookies, données techniques). Aucun fichier vidéo ni miniature n'est téléchargé ou stocké par l'application."
+  show_thumbnail: "Afficher la vignette"
+  thumbnail_alt: "Vignette YouTube du générique"
+  thumbnail_unavailable: "Vignette indisponible"
+  disclosure: "La vignette est chargée depuis YouTube uniquement si vous cliquez sur « Afficher la vignette » ; cette requête peut transmettre votre adresse IP et des données techniques. La lecture est également fournie par YouTube et ne démarre qu'après un clic. L'application ne stocke ni image ni vidéo."
 
 error:
   invalid_code: "Code de partie invalide."

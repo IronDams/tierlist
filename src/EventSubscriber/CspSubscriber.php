@@ -11,14 +11,14 @@ use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
  * TECH-015: adds a strict Content-Security-Policy header to every response.
- * The YouTube official player (FR-10) is served from youtube-nocookie.com:
- * this domain is the only third-party frame origin allowed. `unsafe-inline`
+ * The YouTube player (FR-10) is served from youtube-nocookie.com, and its
+ * thumbnail is loaded from i.ytimg.com only after user action. `unsafe-inline`
  * is limited to styles, matching the inline style attributes already used
  * by the existing templates; no inline script is allowed.
  */
 final class CspSubscriber implements EventSubscriberInterface
 {
-    public const POLICY = "default-src 'self'; script-src 'self' 'nonce-%s'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src https://www.youtube-nocookie.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
+    public const POLICY = "default-src 'self'; script-src 'self' 'nonce-%s'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://i.ytimg.com; frame-src https://www.youtube-nocookie.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
 
     public static function getSubscribedEvents(): array
     {

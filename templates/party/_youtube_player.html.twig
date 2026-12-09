@@ -1,14 +1,19 @@
-{# FR-10 / NFR-05 — façade cliquer-pour-charger :
-   aucun iframe YouTube au chargement (aucune connexion tierce tant que
-   l'utilisateur n'a pas agi), aucune miniature YouTube. Le rendu est
-   piloté par party.js selon le payload de l'API state : visible
-   uniquement si youtubeVideoStatus === 'identified'. #}
-<div id="youtube-player-box" class="youtube-player hidden" aria-live="polite">
+{# FR-10 / NFR-05 — aucune requête de miniature avant le clic dédié et aucun
+   iframe avant le clic de lecture. Le rendu est piloté par party.js selon
+   l'API state : visible uniquement si youtubeVideoStatus === 'identified'. #}
+<div id="youtube-player-box" class="youtube-player hidden">
     <div class="youtube-facade">
-        <button id="youtube-facade-btn" type="button" class="btn youtube-play-btn" data-title="{{ 'youtube.player_title'|trans }}">
-            <span class="youtube-play-icon" aria-hidden="true">&#9654;</span>
-            <span id="youtube-play-label">{{ 'youtube.play_label'|trans }}</span>
-        </button>
+        <div id="youtube-facade-content" class="youtube-facade-content">
+            <img id="youtube-thumbnail" class="youtube-thumbnail hidden" alt="{{ 'youtube.thumbnail_alt'|trans }}" referrerpolicy="no-referrer">
+            <p id="youtube-thumbnail-error" class="youtube-thumbnail-error hidden" role="status">{{ 'youtube.thumbnail_unavailable'|trans }}</p>
+            <div class="youtube-controls">
+                <button id="youtube-thumbnail-btn" type="button" class="btn btn-secondary youtube-thumbnail-btn">{{ 'youtube.show_thumbnail'|trans }}</button>
+                <button id="youtube-facade-btn" type="button" class="btn youtube-play-btn" data-title="{{ 'youtube.player_title'|trans }}">
+                    <span class="youtube-play-icon" aria-hidden="true">&#9654;</span>
+                    <span id="youtube-play-label">{{ 'youtube.play_label'|trans }}</span>
+                </button>
+            </div>
+        </div>
     </div>
     <p class="youtube-disclosure muted">{{ 'youtube.disclosure'|trans }}</p>
 </div>

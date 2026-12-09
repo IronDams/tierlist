@@ -1,10 +1,10 @@
 # Technical Plan — Tier List Dessins Animés (1990–2009, FR/RU) en mode Party
 
-**Statut courant** : `APPROVED_BY_USER` (révision 5 — delta catalogue, 2026-12-08)
+**Statut courant** : `APPROVED_BY_USER` (révision 6 — vignette YouTube à la demande, 2026-12-08)
 **Rôle** : Technical Planning
-**Date** : 2026-12-08 (révision 5 — remplacement du catalogue)
-**Référence cadrage** : [BUSINESS_REQUIREMENTS.md](BUSINESS_REQUIREMENTS.md) (`VALIDATED_BY_USER`, 2026-12-08 pour `FR-11`/`BR-01` et la nouvelle liste)
-**Commit de référence** : `01cb79654d6fb0a6047b54825b92345ea90d2a99` (HEAD observé ; le worktree contient aussi des modifications locales non commitées)
+**Date** : 2026-12-08 (révision 6 — vignette YouTube à la demande)
+**Référence cadrage** : [BUSINESS_REQUIREMENTS.md](BUSINESS_REQUIREMENTS.md) (`VALIDATED_BY_USER`, 2026-12-08 pour le delta vignette ; la révision 5 reste approuvée)
+**Commit de référence** : `88fe4873ccd8bdbed382128a36a152197d0a887a` (HEAD observé ; la révision 6 ne modifie que les documents de cadrage)
 
 > **Plan révision 4 approuvé explicitement par l'utilisateur le 2026-12-05.**
 > Révision **incrémentale** sur l'application réellement implémentée : **aucune réinitialisation**, aucune replanification du périmètre déjà livré.
@@ -13,7 +13,8 @@
 > - `BUSINESS_REQUIREMENTS.md` a depuis été mis à jour (`FR-10`, `BR-08`, `NFR-05`) et **explicitement validé** par l'utilisateur (2026-12-05) : le précondition du rôle Technical Planning est rempli.
 > - La présente révision 4 planifie **uniquement le delta lecteur YouTube** ; son approbation autorise le développement de `TECH-013`→`TECH-018`.
 >
-> **Révision 5 — seule section §13 et suivantes sont à jour pour le changement de catalogue.** Elle planifie uniquement le cadrage validé le 2026-12-08 (`FR-11`, `BR-01`) et n'autorise aucun développement avant approbation explicite. Les sections antérieures sont conservées comme historique de la révision 4.
+> **Révision 5 — sections §13–17** planifie le delta catalogue approuvé le 2026-12-08 (`FR-11`, `BR-01`).
+> **Révision 6 — §18** planifie uniquement le chargement à la demande des miniatures YouTube. La révision 5 reste approuvée ; la présente révision n'autorise aucun développement avant approbation explicite.
 
 ---
 
@@ -220,4 +221,48 @@ Ces hypothèses et décisions sont confirmées par l'approbation explicite de la
 3. **Parties historiques** : proposition technique de les préserver via instantanés ; l'approbation du présent plan confirme cette stratégie.
 4. **Agent Technical Planning dédié** : aucun bot spécialisé n'est configuré dans Orca ; ce delta de plan est donc préparé manuellement à partir de `agents/technical-planning.md`. Le bot de développement configuré et les agents QA/Security devront être identifiés par Orca avant leur étape.
 
-**Statut courant : `APPROVED_BY_USER`** (validation explicite reçue le 2026-12-08). Le développement est autorisé sous réserve de réussir `TECH-019` avant toute modification du code ; aucun autre changement de périmètre n'est autorisé.
+**Statut de la révision 5 : `APPROVED_BY_USER`** (validation explicite reçue le 2026-12-08). Le développement catalogue est autorisé sous réserve de réussir `TECH-019` avant toute modification du code.
+
+---
+
+## 18. Révision 6 — chargement à la demande des miniatures YouTube
+
+### État initial et portée
+
+- **Cadrage validé** : le delta BR-08 / FR-10 / NFR-05 de `BUSINESS_REQUIREMENTS.md` a été validé par l'utilisateur le 2026-12-08. La vignette ne doit être demandée à YouTube qu'après un clic explicite ; afficher la miniature et lancer la vidéo sont deux actions distinctes.
+- **État du code** : `YoutubeVideoResolver::expose()` ne transmet une référence vidéo validée que lorsque le statut est `identified`; l'API renvoie l'ID et l'URL de lecteur dérivée côté serveur. `party.js` insère déjà l'iframe uniquement après clic. Le fragment YouTube est commun aux vues hôte et participant.
+- **CSP actuelle** : `img-src 'self' data:` bloque les miniatures distantes ; toute intégration doit autoriser uniquement l'hôte exact `https://i.ytimg.com`.
+- **Données** : aucun nouveau champ, stockage, téléchargement serveur ou changement de schéma n'est nécessaire. L'application n'affirme pas qu'une vidéo existe pour chacune des 25 œuvres ; les statuts existants continuent de contrôler la disponibilité.
+- **Contraintes de droits et de confidentialité** : conserver FR-09 / BR-07 pour les images de l'œuvre. La miniature est un aperçu du lecteur, chargée directement depuis YouTube après consentement explicite ; vérifier avant livraison que la méthode de chargement respecte les conditions applicables de YouTube. La requête transmet potentiellement l'adresse IP et des données techniques ; le cache HTTP normal du navigateur est accepté.
+
+### Approche technique proposée
+
+- Réutiliser uniquement `youtubeVideoId` déjà exposé après validation côté serveur ; construire le chemin d'image dans le navigateur à partir de cet ID selon un modèle fixe, sans accepter d'URL d'image depuis l'API.
+- Dans la façade, afficher d'abord un bouton traduit **« Afficher la vignette »**. Ne pas initialiser `src`, précharger, préconnecter ou précharger de façon anticipée le domaine image. Au clic, affecter l'URL fixe `https://i.ytimg.com/vi/{id}/hqdefault.jpg`.
+- À la réussite du chargement, afficher la miniature et l'action de lecture. En cas d'erreur, afficher **« Vignette indisponible »** et laisser le lecteur / lien générique accessible. L'action de lecture continue d'insérer l'iframe officielle séparément, sans autoplay.
+- Réinitialiser l'image et son état lors du changement de dessin animé ou du retour à l'écran d'attente, pour éviter d'afficher une miniature précédente. Employer un `referrerpolicy` restrictif (`no-referrer`) et un attribut `alt` localisé.
+- Étendre la directive CSP `img-src` avec uniquement `https://i.ytimg.com`; ne pas élargir les origines de scripts ou de frames. Aucun changement backend, migration, dépendance ou route.
+
+### Tâche, dépendances et critères de fin
+
+| ID | Travail | Zones concernées | Critères de fin |
+|---|---|---|---|
+| `TECH-025` | Intégrer le chargement volontaire de la miniature, son état d'erreur, les libellés FR/RU et l'origine CSP stricte ; préserver le bouton de lecture séparé et le fallback. | `templates/party/_youtube_player.html.twig`, `assets/js/party.js`, `assets/styles/app.css`, `src/EventSubscriber/CspSubscriber.php`, `translations/messages.fr.yaml`, `translations/messages.ru.yaml`, `tests/Functional/YoutubePlayerStateTest.php` | Aucun `src` distant ni connexion `i.ytimg.com` avant clic ; après clic, seule l'URL dérivée de l'ID validé est demandée ; erreur visible et traduite ; miniature réinitialisée entre tours ; lecture toujours manuelle ; CSP n'autorise que l'hôte image requis. |
+| `TECH-026` | Vérifier le cadrage de confidentialité, les conditions d'utilisation applicables, et documenter le comportement / limites. | `BUSINESS_REQUIREMENTS.md`, `TECHNICAL_PLAN.md`, QA manuelle FR/RU | Consentement visible avant la requête ; cache navigateur accepté et aucune copie côté application ; preuve QA en FR et RU sur les vues hôte et participant ; en cas de non-conformité ou d'absence d'une méthode acceptable, bloquer et demander une nouvelle décision utilisateur. |
+
+### Tests, sécurité et risques
+
+- **Tests ciblés** : PHPUnit vérifie la directive CSP pour `i.ytimg.com`, l'exposition conditionnelle de l'ID validé et l'absence de `src` initial dans le fragment. Vérifications manuelles avec l'onglet Réseau dans les deux langues : aucune requête image avant le clic, image après clic, erreur simulée, changement de tour, puis lecture séparément par clic. Ne pas ajouter de runner JavaScript.
+- **Sécurité** : l'URL est formée avec une constante d'hôte et l'ID 11 caractères validé par `YoutubeVideoResolver`; ne pas interpoler de texte utilisateur ni ajouter d'URL d'image arbitraire au payload. `img-src` n'autorise pas de wildcard. Pas de changement aux tokens, votes, `no-store` ou au document root.
+- **Risque résiduel** : après le clic, `i.ytimg.com` reçoit potentiellement l'adresse IP et les métadonnées réseau; la politique de cache du navigateur n'est pas contrôlée par l'application. L'indisponibilité d'une miniature ne doit pas empêcher la lecture ou le fallback.
+- **Roll-back** : retirer le bouton/chargement, les traductions et l'origine image CSP ; aucune migration ou donnée persistante ne nécessite de restauration. Garder la façade de lecture déjà approuvée.
+- **Gates et release** : après implémentation et commit fonctionnel distinct, QA et Security contrôlent le même commit candidat. Aucun ZIP ni déploiement n'est autorisé avant les étapes habituelles et une demande explicite de déploiement.
+
+### Décisions et statut
+
+1. **Comportement** : validé par l'utilisateur le 2026-12-08 — clic explicite pour charger la vignette, clic distinct pour lire la vidéo.
+2. **Cache navigateur** : accepté par l'utilisateur lors de la validation de la spécification fonctionnelle.
+3. **Révision 5** : reste approuvée pour le catalogue ; cette révision ne change pas son périmètre.
+4. **Agent Technical Planning dédié** : aucun bot spécialisé n'est configuré dans Orca ; le présent delta est préparé manuellement à partir de `agents/technical-planning.md`.
+
+**Statut courant : `APPROVED_BY_USER`** (approbation explicite reçue le 2026-12-08). Le développement est autorisé selon `TECH-025` et `TECH-026`, avec blocage obligatoire si aucune méthode de miniature conforme aux conditions applicables de YouTube n'est confirmée.

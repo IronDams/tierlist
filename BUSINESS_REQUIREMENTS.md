@@ -2,7 +2,7 @@
 
 **Statut** : `VALIDATED_BY_USER`
 **Rôle** : Business Analyst  
-**Date** : 2026-12-08 (remplacement des œuvres des années 1980, validé par l'utilisateur)
+**Date** : 2026-12-08 (catalogue 1990–2009 et affichage contrôlé des miniatures YouTube validés par l'utilisateur)
 
 ---
 
@@ -33,7 +33,7 @@
 - **Table en temps réel des choix de chaque participant** : dès l'arrivée d'un vote, tous les participants voient immédiatement le rang choisi par chaque participant (et qui n'a pas encore voté) pour le dessin animé en cours.
 - Calcul du rang final de chaque dessin animé par **moyenne des votes**.
 - Affichage pour chaque œuvre : **vignette/image**, **titre** (FR/RU) et **lien générique** (ex. lien externe d'information ou générique).
-- **Lecteur vidéo YouTube intégré (nouveau)** : pour chaque dessin animé, possibilité d'afficher un **lecteur YouTube officiel intégré** jouant une vidéo pertinente de **générique / générique de fin (opening/credits)** associée à l'œuvre, **sans lecture automatique** (la lecture est déclenchée par l'utilisateur), **sans téléchargement ni stockage** de miniatures ou de fichiers vidéo YouTube, et en utilisant si possible l'**intégration YouTube à confidentialité améliorée** (`youtube-nocookie.com`), dans le respect des conditions d'utilisation de YouTube. Pour les œuvres sans vidéo clairement pertinente et utilisable identifiée, ou dont l'intégration est **indisponible/bloquée**, le **lien générique / placeholder existant** est conservé comme solution de repli (fallback), et l'**état de la source vidéo est enregistré œuvre par œuvre** (cf. `FR-10`, `BR-08`).
+- **Lecteur vidéo et vignette YouTube** : pour chaque dessin animé disposant d'une vidéo de générique identifiée, possibilité d'afficher le lecteur YouTube officiel ainsi que sa vignette. La vignette n'est demandée à YouTube qu'après un clic explicite sur « Afficher la vignette » ; la lecture reste une action séparée et ne démarre jamais automatiquement. L'application ne télécharge ni ne stocke la vignette ou le fichier vidéo. Pour les œuvres sans vidéo clairement pertinente et utilisable identifiée, ou dont l'intégration est indisponible/bloquée, le lien générique / placeholder existant reste le fallback (cf. `FR-10`, `BR-08`).
 - **Images (dessins animés)** : utilisation d'images de dessins animés **réelles uniquement si une licence vérifiable autorise leur redistribution** ; sinon, affichage de l'**image placeholder existante**. Traçabilité de la **source** et de la **licence** de chaque image.
 - Catalogue prédéfini de **25** dessins animés sortis entre 1990 et 2009, connus en commun en France et en Russie (proposition en §11 à valider).
 
@@ -48,7 +48,7 @@
 1. **Choix de langue** : L'utilisateur (hôte ou joueur) peut basculer l'interface entre **Français** et **Russe**.
 2. **Création de partie** : L'hôte crée une partie → un code unique est généré → l'hôte partage le code et attend les joueurs dans le salon.
 3. **Connexion par code** : Le participant saisit le **code de partie** et son **pseudonyme** → rejoint le salon d'attente.
-4. **Tour de vote (mode Kahoot)** : L'hôte démarre la partie et passe au dessin animé suivant ; chaque participant voit la vignette, le titre et le lien générique, et vote en direct pour un rang (`S`, `A`, `B`, `C`, `D`). Lorsqu'une vidéo de générique pertinente a été identifiée pour l'œuvre et que son intégration est disponible, un **lecteur YouTube intégré** est affiché avec la fiche ; sa **lecture n'est jamais automatique** — elle démarre uniquement si un participant choisit de la lancer. Sinon, seul le lien générique / placeholder existant est affiché.
+4. **Tour de vote (mode Kahoot)** : L'hôte démarre la partie et passe au dessin animé suivant ; chaque participant voit la vignette locale, le titre et le lien générique, et vote en direct pour un rang (`S`, `A`, `B`, `C`, `D`). Si une vidéo de générique pertinente est identifiée, un bouton permet de demander sa vignette YouTube ; le navigateur ne contacte YouTube qu'après ce clic explicite. La lecture se lance séparément, uniquement après un clic sur Lecture. Si l'image est indisponible, un message bilingue l'indique et le bouton de lecture / lien générique reste utilisable. Sans vidéo identifiée ou intégrable, le lien générique / placeholder existant est affiché.
 5. **Suivi en direct des votes** : Pendant le tour, tous les participants voient en temps réel un tableau des choix : chaque participant avec le rang qu'il a sélectionné, ou une mention « n'a pas encore voté » tant qu'il n'a pas voté pour le dessin animé en cours.
 6. **Calcul et affichage** : À la clôture du tour, le rang retenu est calculé par **moyenne des votes** et l'œuvre est placée dans la tier list collective.
 7. **Restitution finale** : Une fois tous les dessins animés passés, la tier list complète de la partie est affichée.
@@ -66,7 +66,10 @@
 - **`FR-08`** : Pendant chaque tour, l'application doit afficher à **tous les participants une table en temps réel des choix individuels** : pour le dessin animé en cours, chaque participant apparaît avec le rang qu'il a sélectionné (`S`, `A`, `B`, `C`, `D`) ou avec une mention « n'a pas encore voté ». Cette table doit se mettre à jour **immédiatement à l'arrivée de chaque vote**, sans attendre la clôture du tour. La table ne doit jamais afficher un vote en cours de modification ni permettre de modifier le vote d'autrui (une seule voix par personne et par dessin animé, cf. `BR-05`).
 - **`FR-09`** : Pour chaque œuvre du catalogue, l'application doit conserver la **source** et la **licence** de l'image utilisée. Une image réelle de dessin animé ne peut être utilisée que si une **licence vérifiable autorise sa redistribution** ; à défaut, l'application doit utiliser l'**image placeholder existante**.
 - **`FR-10`** : Pour chaque dessin animé du catalogue, l'application doit pouvoir afficher un **lecteur YouTube officiel intégré** jouant une **vidéo pertinente de générique / générique de fin (opening/credits)** associée à l'œuvre, selon les règles suivantes :
-  - La vidéo est diffusée via le **lecteur YouTube officiel** (intégration fournie par YouTube) ; l'application **ne télécharge ni ne stocke** aucun fichier vidéo ni miniature YouTube.
+  - Pour une vidéo au statut `vidéo_identifiée`, un bouton local **« Afficher la vignette » / « Показать миниатюру »** permet de charger sa vignette depuis YouTube uniquement après un clic explicite de l'utilisateur. Aucune requête vers le domaine de miniature n'est déclenchée avant ce clic.
+  - La vignette est affichée uniquement comme aperçu du lecteur YouTube, pas comme image de l'œuvre ; elle est fournie directement par YouTube. L'application ne télécharge ni ne stocke la vignette ou le fichier vidéo. Le cache éventuel du navigateur reste sous le contrôle du navigateur.
+  - La vidéo est diffusée via le **lecteur YouTube officiel** (intégration fournie par YouTube). Après chargement de la vignette, la lecture nécessite une action distincte ; aucune lecture automatique n'est permise.
+  - Si le chargement de la vignette échoue, l'interface affiche **« Vignette indisponible » / « Миниатюра недоступна »** et conserve l'accès au lecteur / lien générique.
   - La lecture est **déclenchée manuellement par l'utilisateur** : **aucune lecture automatique** (autoplay) au chargement de la fiche ou à l'arrivée sur un tour.
   - L'intégration utilise, si cela est faisable et conforme aux **conditions d'utilisation de YouTube**, le domaine à **confidentialité améliorée** (`youtube-nocookie.com`) plutôt que `youtube.com`.
   - Pour chaque œuvre, l'**état de la source vidéo est enregistré** : `vidéo_identifiée` (vidéo clairement pertinente et intégrable trouvée), `vidéo_non_identifiée` (aucune vidéo clairement pertinente et utilisable identifiée) ou `intégration_bloquée` (vidéo pertinente existe mais l'intégration/le lecteur est indisponible ou bloqué par le propriétaire des droits).
@@ -80,7 +83,7 @@
 - **`NFR-02` (Hébergement)** : Solution compatible avec un hébergement **Hostinger** (seul `public/` exposé au web, cf. `AGENTS.md`).
 - **`NFR-03` (Ergonomie)** : Interface responsive adaptée au mobile (pour les joueurs qui votent comme sur Kahoot) et au desktop (pour l'hôte).
 - **`NFR-04` (Synchronisation)** : Rafraîchissement fluide de l'état de la partie (passage au tour suivant, compteur de votes, résultats) compatible avec l'environnement cible.
-- **`NFR-05` (Confidentialité / tiers externes — lecteur YouTube)** : Le contenu vidéo est **servi par YouTube (tiers externe)**. Lorsqu'un lecteur intégré est affiché (et a fortiori lors de la lecture), le navigateur du participant **établit des connexions réseau vers YouTube** (et potentiellement Google), ce qui peut entraîner le dépôt de cookies et la transmission de données techniques (adresse IP, informations de session) à YouTube. Ce caractère tiers est une **réserve explicite** : aucune donnée sensible métier n'est collectée par l'application elle-même, mais l'intégration du lecteur induit une exposition à un service tiers non maîtrisé. L'utilisation du domaine à confidentialité améliorée (`youtube-nocookie.com`) atténue — sans supprimer — cette exposition, et reste soumise aux conditions d'utilisation de YouTube.
+- **`NFR-05` (Confidentialité / tiers externes — YouTube)** : Aucun appel réseau à YouTube ou à son domaine d'images n'est effectué pour la vignette avant le clic explicite de l'utilisateur sur **« Afficher la vignette »**. Après ce clic, le navigateur charge l'image directement depuis `i.ytimg.com` ; cette requête peut transmettre à ce tiers des données techniques, dont l'adresse IP. La lecture YouTube requiert une action séparée et peut également entraîner des connexions vers YouTube/Google et la transmission de données techniques. L'application ne collecte aucune donnée métier supplémentaire, ne télécharge pas l'image sur son serveur et ne la stocke pas. L'utilisation de `youtube-nocookie.com` pour le lecteur atténue — sans supprimer — l'exposition et reste soumise aux conditions d'utilisation de YouTube.
 
 ---
 
@@ -92,7 +95,7 @@
 - **`BR-05`** : Chaque participant ne peut voter qu'une seule fois par dessin animé sur un tour donné.
 - **`BR-06`** : Si aucun vote n'est enregistré sur un tour, le dessin animé n'est pas classé (ou reste non classé dans le récapitulatif).
 - **`BR-07`** : Une **image réelle de dessin animé** ne peut être intégrée que si sa **licence est vérifiée et autorise explicitement la redistribution** ; dans le cas contraire (licence introuvable, incertaine ou non redistribuable), l'**image placeholder existante** doit être utilisée. Chaque image doit avoir sa **source** et sa **licence** documentées (ou la mention « placeholder »).
-- **`BR-08`** : L'**intégration du lecteur YouTube** (`FR-10`) est **distincte des droits sur les visuels** : le fait de pouvoir intégrer et lire une vidéo via le lecteur officiel YouTube **ne confère aucun droit** de télécharger, stocker ou réutiliser les miniatures, illustrations ou fichiers vidéo de l'œuvre. L'exigence de licence d'image (`FR-09`, `BR-07`) s'applique intégralement et indépendamment de la présence d'une vidéo intégrée : la vignette affichée reste soumise à la règle « image réelle sous licence vérifiable ou placeholder ».
+- **`BR-08`** : L'intégration et l'affichage du lecteur YouTube ne confèrent aucun droit de télécharger ou stocker des miniatures, illustrations ou fichiers vidéo. Exception de périmètre validée pour `FR-10` : l'application peut demander et afficher la vignette YouTube du lecteur **uniquement après un clic explicite** de l'utilisateur, en l'affichant directement depuis YouTube et sans la réutiliser comme image de l'œuvre. L'application ne la copie ni ne la stocke côté serveur ; le cache éventuel du navigateur est accepté. Cette exception ne modifie pas `FR-09` / `BR-07` : l'image de l'œuvre reste soumise à une licence de redistribution vérifiable ou doit être remplacée par le placeholder.
 
 ---
 
@@ -116,6 +119,7 @@
 - Un participant ne peut voter qu'une seule fois par dessin animé (cf. `BR-05`) ; la table des choix reflète ce vote unique et n'est pas altérable par les autres participants.
 - Pour chaque œuvre : si une image réelle est affichée, sa source et sa licence (autorisant la redistribution) sont documentées ; sinon l'image placeholder existante est affichée.
 - **Lecteur YouTube (nouveau)** : pour une œuvre dont l'état de source vidéo est `vidéo_identifiée`, la fiche affiche un lecteur YouTube intégré (de préférence via `youtube-nocookie.com`) ; **aucune lecture ne démarre automatiquement** — la vidéo ne se lance que si l'utilisateur clique sur lecture ; aucun fichier vidéo ni miniature YouTube n'est téléchargé ou stocké par l'application. Pour une œuvre en `vidéo_non_identifiée` ou `intégration_bloquée`, la fiche affiche le lien générique / placeholder existant à la place du lecteur, et l'état de la source vidéo est enregistré.
+- **Vignette YouTube** : sur les écrans Hôte et Participant, aucun chargement réseau de vignette ne se produit avant le clic sur « Afficher la vignette ». Après clic, la vignette n'est chargée que depuis `i.ytimg.com`; elle n'est pas persistée par l'application. Un échec produit le libellé bilingue « Vignette indisponible » et n'empêche ni l'accès au lecteur ni au lien générique. La lecture nécessite toujours un second clic et ne démarre jamais automatiquement.
 - La tier list finale complète est affichée en fin de partie.
 - Le catalogue validé comprend exactement 25 œuvres, toutes sorties entre 1990 et 2009 inclus ; aucune œuvre sortie dans les années 1980 ne reste dans la liste.
 
@@ -144,6 +148,7 @@
 - **Lecteur YouTube — disponibilité et intégration (nouveau)** : une vidéo pertinente peut être **retirée, rendue privée, géo-restreinte ou avoir l'intégration désactivée** à tout moment par le propriétaire des droits ou YouTube ; le lecteur peut donc ne pas fonctionner pour certaines œuvres. Un mécanisme de repli (lien générique / placeholder, cf. `FR-10`) atténue ce risque.
 - **Lecteur YouTube — conformité aux conditions d'utilisation (nouveau)** : l'intégration doit respecter les conditions d'utilisation et les règles d'intégration de YouTube (lecteur officiel, pas de modification du lecteur, pas de contournement de la lecture automatique ou des restrictions). Une évolution des conditions de YouTube peut affecter la fonctionnalité.
 - **Vidéo YouTube — vie privée et tiers externe (nouveau)** : le contenu vidéo est **servi par YouTube** ; l'affichage ou la lecture du lecteur intégré établit des connexions vers YouTube/Google (cookies, données techniques), cf. `NFR-05`.
+- **Vignette YouTube après consentement** : le clic explicite déclenche une requête directe du navigateur vers `i.ytimg.com`, qui peut recevoir l'adresse IP et des données techniques ; le cache HTTP standard du navigateur est possible. L'application ne contrôle pas les pratiques du tiers.
 
 ### Dépendances
 - Validation par l'utilisateur de la liste proposée des dessins animés (§11).
@@ -207,6 +212,7 @@ Clarifications déjà apportées pour cette mise à jour :
 4. **Images** : la règle est validée — utiliser uniquement des images dont la licence vérifiée autorise la redistribution, avec placeholder si aucune image admissible n'est trouvée. La vérification œuvre par œuvre est à effectuer pendant la planification et l'implémentation.
 5. **Votes** : la visibilité en direct pour tous les participants est validée.
 6. **Vidéo (nouveau, cadrage demandé par l'utilisateur)** : intégration d'un lecteur YouTube officiel pour un opening/générique pertinent par œuvre ; pas de lecture automatique ; pas de téléchargement ni de stockage de miniatures ou fichiers YouTube ; lecteur à confidentialité améliorée si possible dans le respect des conditions YouTube ; l'intégration vidéo est distincte des droits de téléchargement/réutilisation des visuels (`BR-08`) et l'exigence de licence d'image (`FR-09`, `BR-07`) est préservée.
+7. **Miniature YouTube (delta validé le 2026-12-08)** : l'utilisateur a validé le chargement uniquement après clic explicite sur « Afficher la vignette ». Le navigateur demande alors l'image à `i.ytimg.com`; aucun téléchargement ni stockage applicatif n'est autorisé, et le cache standard du navigateur est accepté. En cas d'échec, l'interface affiche un message bilingue ; le lecteur reste accessible par une action séparée. Cette exception ne modifie pas les règles de licence des images d'œuvres.
 
 ## 14. Résumé des changements (fonctionnalité lecteur YouTube, 2026-12-05)
 
@@ -241,3 +247,11 @@ La demande est de remplacer les dessins animés des années 1980 par des dessins
 Validation utilisateur reçue le 2026-12-08 : l'utilisateur approuve le cadrage, le maintien de 25 œuvres, la plage 1990–2009 incluse et les dix titres remplaçants proposés. Les vérifications de sources sur les années et la disponibilité/notoriété dans les deux pays restent requises avant implémentation.
 
 **Statut :** `VALIDATED_BY_USER`. Cette mise à jour est un cadrage métier uniquement ; aucun développement, changement de seed ou migration n'est autorisé avant approbation explicite du plan technique.
+
+## 16. Delta fonctionnel — vignette YouTube à la demande (2026-12-08)
+
+- **Décision utilisateur** : la vignette ne se charge qu'après un clic explicite sur « Afficher la vignette » / « Показать миниатюру » ; le clic de lecture reste distinct. L'utilisateur a validé la proposition fonctionnelle du Business Analyst le 2026-12-08.
+- **Périmètre** : vidéos déjà au statut `identified` uniquement ; aucune affirmation qu'une vidéo ou vignette valide existe pour les 25 œuvres. Les autres statuts gardent le lien générique / placeholder.
+- **Critères d'acceptation** : interface FR/RU sur les vues Hôte et Participant ; aucune requête d'image YouTube avant le clic ; source fixe `i.ytimg.com` ; message « Vignette indisponible » / « Миниатюра недоступна » si l'image échoue ; l'image est affichée seulement comme aperçu de la vidéo ; l'application ne la stocke pas ; la lecture reste manuelle.
+- **Vie privée** : la requête après clic expose l'adresse IP et des informations techniques au service tiers ; le cache du navigateur est accepté. La divulgation correspondante doit être visible avant l'action.
+- **Statut** : `VALIDATED_BY_USER` pour ce delta. Technical Planning a préparé la révision 6 de `TECHNICAL_PLAN.md`; son approbation est requise avant tout développement.

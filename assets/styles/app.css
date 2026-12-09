@@ -284,9 +284,43 @@ input[type="text"] {
   align-items: center;
   justify-content: center;
 }
+.youtube-facade-content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.youtube-thumbnail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 14px;
+}
+.youtube-thumbnail-error {
+  position: absolute;
+  bottom: 4.5rem;
+  margin: 0;
+  padding: 0.35rem 0.65rem;
+  border-radius: 6px;
+  color: #fff;
+  background: rgb(0 0 0 / 75%);
+}
+.youtube-controls {
+  position: absolute;
+  inset: auto 0.75rem 0.75rem;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
 .youtube-play-btn {
-  padding: 0.9rem 1.4rem;
-  font-size: 1.05rem;
+  padding: 0.6rem 1rem;
+}
+.youtube-thumbnail-btn {
+  padding: 0.6rem 1rem;
 }
 .youtube-play-icon { font-size: 0.9em; }
 .youtube-iframe {
